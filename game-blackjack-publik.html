@@ -1,0 +1,2404 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Kasino — Blackjack, Poker &amp; Lainnya</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #f3ead2;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #1d6b45 0%, #14532f 45%, #0b3520 100%);
+  }
+  button, input { font: inherit; }
+  button { min-height: 40px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .app { height: 100dvh; display: flex; flex-direction: column; max-width: 1120px; margin: 0 auto; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+  #viewRoom, #viewSolo { width: min(880px, 100%); align-self: center; }
+
+  /* ---------- top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: 8px; flex: none; }
+  .brand { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 20px; letter-spacing: .02em; color: #f6d67c; white-space: nowrap; }
+  .brand .suit { color: #fff; }
+  .spacer { flex: 1; }
+  .saldo {
+    display: flex; align-items: center; gap: 7px; background: rgba(0,0,0,.35);
+    border: 1px solid rgba(246,214,124,.45); border-radius: 999px; padding: 5px 12px 5px 6px;
+    font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .chipdot {
+    width: 22px; height: 22px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 35%, #ffe9a8, #d9a521 70%);
+    border: 3px dashed #7a5a08; display: grid; place-items: center;
+    font-size: 11px; color: #5c4304; font-weight: 900;
+  }
+  .btn {
+    border: 1px solid rgba(246,214,124,.5); background: rgba(0,0,0,.32); color: #f3ead2;
+    border-radius: 12px; padding: 8px 14px; font-weight: 700;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-gold { background: linear-gradient(180deg, #f6d67c, #d9a521); color: #3d2c02; border-color: #ffe9a8; }
+  .btn-green { background: linear-gradient(180deg, #2fae66, #1c7a45); color: #fff; border-color: #57c98a; }
+  .btn-red { background: linear-gradient(180deg, #c0392b, #96281b); color: #fff; border-color: #e07a6b; }
+  .btn-wa { background: #1faa55; color: #fff; border-color: #3fce7c; }
+  .btn-claim { background: linear-gradient(180deg, #ffd94d, #e0a800); color: #3d2c02; border-color: #ffe9a8; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(246,214,124,.18); } }
+  @media (prefers-reduced-motion: reduce) { .btn-claim { animation: none; } }
+
+  .banner { flex: none; display: none; background: #7a1f14; border: 1px solid #e07a6b; color: #ffe3dc; border-radius: 10px; padding: 7px 12px; font-size: 13px; }
+  .banner.show { display: block; }
+
+  /* ---------- views ---------- */
+  .view { flex: 1; min-height: 0; display: none; flex-direction: column; gap: 8px; }
+  .view.active { display: flex; }
+  .panel { background: rgba(0,0,0,.30); border: 1px solid rgba(246,214,124,.28); border-radius: 16px; padding: 12px; }
+  h1 { font-family: Georgia, serif; font-size: clamp(24px, 5.5vw, 36px); margin: 2px 0 4px; color: #fff8e6; line-height: 1.1; }
+  .sub { margin: 0; color: #cfe3d2; font-size: 14px; line-height: 1.45; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > .grow { flex: 1; min-width: 120px; }
+  input[type="text"], input[type="tel"] {
+    min-height: 44px; border-radius: 12px; border: 1px solid rgba(246,214,124,.45);
+    background: rgba(0,0,0,.4); color: #fff; padding: 8px 12px; width: 100%;
+  }
+  input::placeholder { color: #9db8a4; }
+  .code-input { text-transform: uppercase; letter-spacing: .25em; font-weight: 800; text-align: center; }
+  .label { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #f6d67c; margin-bottom: 6px; }
+  .hint { font-size: 12.5px; color: #b9d2bd; line-height: 1.45; }
+  .big-btn { width: 100%; min-height: 52px; font-size: 17px; border-radius: 14px; }
+
+  .rooms { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .room-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: rgba(0,0,0,.32); border: 1px solid rgba(246,214,124,.3); border-radius: 14px;
+    padding: 10px 12px; color: #f3ead2;
+  }
+  .room-code { font-weight: 900; letter-spacing: .18em; color: #f6d67c; font-size: 17px; }
+  .room-meta { font-size: 13px; color: #cfe3d2; }
+  .empty { text-align: center; color: #b9d2bd; padding: 18px 10px; font-size: 14px; line-height: 1.5; }
+
+  /* ---------- table ---------- */
+  .table-head { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pot {
+    background: rgba(0,0,0,.4); border: 1px solid rgba(246,214,124,.55); border-radius: 999px;
+    padding: 6px 14px; font-weight: 900; color: #f6d67c; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .status-line { flex: 1; min-width: 140px; font-size: 14px; color: #eaf3e4; font-weight: 600; }
+  .felt {
+    flex: 1; min-height: 0; overflow-y: auto; border-radius: 20px; padding: 10px;
+    border: 6px solid #5b3a1a;
+    background: radial-gradient(90% 100% at 50% 30%, #22784c 0%, #175c38 60%, #0f4527 100%);
+    box-shadow: inset 0 0 40px rgba(0,0,0,.45);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .opponents { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .seat {
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.16); border-radius: 14px;
+    padding: 7px 9px; min-width: 118px; max-width: 180px; flex: 1 1 118px; text-align: center;
+  }
+  .seat.turn { border-color: #f6d67c; box-shadow: 0 0 0 2px rgba(246,214,124,.5); }
+  .seat.winner { border-color: #ffd94d; background: rgba(217,165,33,.25); }
+  .seat-name { font-weight: 800; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat-info { font-size: 12px; color: #cfe3d2; min-height: 16px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; background: rgba(255,255,255,.16); }
+  .badge.bust { background: #96281b; color: #fff; }
+  .badge.win { background: #d9a521; color: #3d2c02; }
+  .badge.turn { background: #f6d67c; color: #3d2c02; }
+  .cards { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; min-height: 52px; align-items: center; }
+  .card {
+    width: 38px; height: 52px; border-radius: 6px; background: #fffdf5; color: #1c1c1c;
+    position: relative; flex: none; box-shadow: 0 2px 5px rgba(0,0,0,.4); font-weight: 800;
+  }
+  .card.red { color: #c0271b; }
+  .card .corner { position: absolute; top: 2px; left: 4px; font-size: 12px; line-height: 1.05; text-align: center; }
+  .card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; }
+  .card.back {
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 4px, transparent 4px 8px),
+      linear-gradient(160deg, #8e2323, #5f1414);
+    border: 2px solid #f3ead2; color: rgba(255,255,255,.75);
+  }
+  .card.back .pip { font-size: 17px; }
+  .mine { margin-top: auto; text-align: center; }
+  .mine .cards { min-height: 76px; }
+  .mine .card { width: 54px; height: 76px; border-radius: 8px; }
+  .mine .card .corner { font-size: 16px; }
+  .mine .card .pip { font-size: 30px; }
+  .score { display: inline-block; background: rgba(0,0,0,.45); border: 1px solid rgba(246,214,124,.5); color: #f6d67c; font-weight: 900; border-radius: 999px; padding: 2px 12px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .score.bust { color: #ff9d8f; border-color: #e07a6b; }
+
+  .controls { flex: none; display: flex; flex-direction: column; gap: 8px; }
+  .bet-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .bet-chip {
+    width: 56px; height: 56px; border-radius: 50%; border: 4px dashed rgba(255,255,255,.85);
+    font-weight: 900; color: #fff; font-size: 14px; padding: 0;
+  }
+  .bet-chip.sel { outline: 3px solid #f6d67c; outline-offset: 2px; }
+  .c10 { background: #2471a3; } .c25 { background: #1e8449; } .c50 { background: #b03a2e; }
+  .c100 { background: #1c1c1c; } .call { background: #7d3c0a; font-size: 12px; }
+  .action-row { display: flex; gap: 8px; }
+  .action-row .btn { flex: 1; min-height: 54px; font-size: 17px; border-radius: 14px; }
+  .result {
+    flex: none; text-align: center; font-weight: 800; font-size: 15.5px; line-height: 1.4;
+    background: rgba(0,0,0,.4); border: 1px solid rgba(246,214,124,.55); border-radius: 14px; padding: 9px 12px;
+  }
+
+  /* ---------- lobby: pilihan game + pratinjau meja ---------- */
+  .lobby-head { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .85fr); gap: 18px; align-items: center; }
+  .lobby-head h1 { font-size: clamp(26px, 3.4vw, 38px); }
+  .game-tabs { flex: none; display: flex; gap: 6px; background: rgba(0,0,0,.35); border: 1px solid rgba(246,214,124,.35); border-radius: 14px; padding: 5px; }
+  .game-tab { flex: 1; min-height: 46px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #cfe3d2; font-weight: 800; font-size: 16px; }
+  .game-tab.active { background: linear-gradient(180deg, #f6d67c, #d9a521); color: #3d2c02; border-color: #ffe9a8; }
+  .lobby-actions { flex: none; display: flex; gap: 8px; flex-wrap: wrap; }
+  .lobby-actions > .btn { flex: 1 1 150px; min-height: 52px; font-size: 16px; }
+  .join-wrap { flex: 1.4 1 220px; display: flex; gap: 8px; }
+  .join-wrap input { flex: 1; min-width: 90px; }
+  .join-wrap .btn { min-height: 52px; white-space: nowrap; }
+  .lobby-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 308px; gap: 8px; }
+  .rooms-panel { min-height: 0; display: flex; flex-direction: column; background: rgba(0,0,0,.30); border: 1px solid rgba(246,214,124,.28); border-radius: 20px; padding: 12px; }
+  .rooms-panel .rooms { flex: 1; }
+  .empty { border: 1px dashed rgba(246,214,124,.4); border-radius: 14px; background: rgba(0,0,0,.18); }
+  .empty::before { content: "♠"; display: block; font-size: 26px; color: rgba(246,214,124,.75); margin-bottom: 4px; }
+  .link-hint { text-align: center; margin: 8px 0 0; }
+
+  .table-scene {
+    position: relative; min-height: 0; overflow: hidden; border-radius: 20px; pointer-events: none;
+    border: 1px solid rgba(246,214,124,.30); display: grid; place-items: center; container-type: size;
+    background:
+      radial-gradient(75% 55% at 50% 0%, rgba(255,224,150,.20), transparent 65%),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 72px),
+      linear-gradient(180deg, #11402a 0%, #0a2e1d 55%, #062114 100%);
+  }
+  .bj-table { position: relative; width: min(860px, 96%); width: min(96cqw, 152cqh, 860px); aspect-ratio: 3 / 2; container-type: inline-size; filter: drop-shadow(0 18px 22px rgba(0,0,0,.45)); }
+  .rail, .felt-in { position: absolute; border-radius: 22px 22px 50% 50% / 22px 22px 66% 66%; }
+  .rail { inset: 0; background: repeating-linear-gradient(93deg, rgba(0,0,0,.14) 0 3px, transparent 3px 26px), linear-gradient(180deg, #8a5a2b, #5b3a1a 55%, #3f270f); box-shadow: inset 0 2px 3px rgba(255,220,160,.5), inset 0 -8px 14px rgba(0,0,0,.5); }
+  .felt-in { inset: 4cqw; background: radial-gradient(90% 95% at 50% 26%, #2a8a57 0%, #17603a 58%, #0e4a2b 100%); border: 1px solid rgba(246,214,124,.55); box-shadow: inset 0 0 6cqw rgba(0,0,0,.45); }
+  .felt-in::after { content: ""; position: absolute; inset: 1.6cqw; border: 1px solid rgba(246,214,124,.35); border-radius: 16px 16px 50% 50% / 16px 16px 66% 66%; }
+  .scene-card { width: 9.5cqw; height: 13.3cqw; border-radius: 1.1cqw; }
+  .scene-card .corner { font-size: 2.5cqw; }
+  .scene-card .pip { font-size: 4.6cqw; }
+  .scene-card.back .pip { font-size: 3.6cqw; }
+  .pv-dealer { position: absolute; left: 50%; top: 5.5%; transform: translateX(-50%); text-align: center; z-index: 3; }
+  .pv-print { position: absolute; left: 50%; top: 25%; transform: translateX(-50%); white-space: nowrap; font-family: Georgia, serif; letter-spacing: .32em; font-size: 2.5cqw; color: rgba(246,214,124,.72); z-index: 1; }
+  .pv-center { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 1.6cqw; z-index: 2; }
+  .pv-center .cards { min-height: 0; }
+  .pv-center .scene-card { width: 8.6cqw; height: 12cqw; }
+  .pv-pot { text-align: center; }
+  .pv-pot-badge { display: inline-block; background: rgba(0,0,0,.5); border: 1px solid rgba(246,214,124,.65); color: #f6d67c; font-weight: 900; border-radius: 999px; padding: .5cqw 2cqw; font-size: 2.4cqw; white-space: nowrap; }
+  .chip-stack { display: flex; justify-content: center; }
+  .scene-chip { width: 7.4cqw; height: 7.4cqw; border-radius: 50%; border: .85cqw dashed rgba(255,255,255,.9); display: grid; place-items: center; font-weight: 900; font-size: 2.2cqw; color: #fff; box-shadow: 0 .5cqw 1cqw rgba(0,0,0,.45); flex: none; }
+  .chip-stack .scene-chip + .scene-chip { margin-left: -2.6cqw; }
+  .pv-seat { position: absolute; transform: translate(-50%, -50%); text-align: center; z-index: 3; width: 17cqw; }
+  .pv-seat .cards { min-height: 0; margin-top: .6cqw; }
+  .pv-seat .scene-card { width: 6.4cqw; height: 9cqw; }
+  .pv-seat .scene-card + .scene-card { margin-left: -2.2cqw; }
+  .pv-mine { width: 24cqw; }
+  .pv-mine .scene-card { width: 10.5cqw; height: 14.7cqw; }
+  .pv-mine .scene-card .corner { font-size: 2.9cqw; }
+  .pv-mine .scene-card .pip { font-size: 5.4cqw; }
+  .avatar { width: 7.6cqw; height: 7.6cqw; min-width: 30px; min-height: 30px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 3.2cqw; color: #fff; border: .45cqw solid rgba(255,255,255,.85); box-shadow: 0 .6cqw 1.4cqw rgba(0,0,0,.5); background: #2471a3; }
+  .avatar.dealer-av { background: linear-gradient(180deg, #3a3a3a, #141414); color: #f6d67c; border-color: #f6d67c; }
+  .seat-tag { display: inline-flex; align-items: center; gap: .8cqw; margin-top: .7cqw; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: .35cqw 1.6cqw; font-size: 2.3cqw; font-weight: 800; white-space: nowrap; }
+  .mini-chip { width: 4.6cqw; height: 4.6cqw; min-width: 19px; min-height: 19px; border-radius: 50%; border: .55cqw dashed rgba(255,255,255,.9); display: inline-grid; place-items: center; font-size: 1.8cqw; font-weight: 900; color: #fff; flex: none; }
+
+  /* ---------- meja di dalam room (seperti duduk main) ---------- */
+  .felt { position: relative; display: block; overflow: hidden; border-radius: 22px 22px 50% 50% / 22px 22px 34% 34%; border-width: 10px; }
+  .felt::before { content: "♠"; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); font-size: 150px; color: rgba(255,255,255,.05); pointer-events: none; }
+  .dealer-seat { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); text-align: center; z-index: 3; }
+  .dealer-seat .avatar { width: 42px; height: 42px; font-size: 18px; border-width: 2px; }
+  .dealer-seat .seat-tag { font-size: 11.5px; padding: 1px 9px; margin-top: 3px; gap: 5px; }
+  .table-print { position: absolute; left: 50%; top: 86px; transform: translateX(-50%); white-space: nowrap; font-family: Georgia, serif; letter-spacing: .3em; font-size: 11px; color: rgba(246,214,124,.65); z-index: 1; }
+  .center-zone { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); text-align: center; z-index: 2; max-width: 92%; }
+  .center-zone .cards { min-height: 0; }
+  .center-zone .card { width: 44px; height: 62px; }
+  .center-pot { display: inline-block; margin-top: 5px; background: rgba(0,0,0,.5); border: 1px solid rgba(246,214,124,.65); color: #f6d67c; font-weight: 900; border-radius: 999px; padding: 2px 13px; font-size: 13.5px; white-space: nowrap; }
+  .opponents { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .seat { position: absolute; transform: translate(-50%, -50%); width: 128px; min-width: 0; max-width: none; flex: none; padding: 6px 6px 7px; background: rgba(0,0,0,.34); }
+  .seat .avatar { width: 38px; height: 38px; min-width: 0; min-height: 0; font-size: 16px; border-width: 2px; }
+  .seat .cards { min-height: 46px; margin-top: 3px; }
+  .seat .card { width: 32px; height: 45px; }
+  .seat .card .corner { font-size: 10.5px; }
+  .seat .card .pip { font-size: 16px; }
+  .seat.folded { opacity: .55; }
+  .seat.turn { box-shadow: 0 0 0 2px rgba(246,214,124,.85), 0 0 22px rgba(246,214,124,.45); }
+  .seat-bet { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 3px; font-size: 12px; font-weight: 800; color: #f6d67c; }
+  .seat-bet .mini-chip { width: 21px; height: 21px; min-width: 0; min-height: 0; border-width: 2.5px; font-size: 8.5px; }
+  .mine { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); margin: 0; z-index: 4; text-align: center; padding: 4px 14px 6px; border-radius: 16px; }
+  .mine.turn { box-shadow: 0 0 0 2px rgba(246,214,124,.85), 0 0 24px rgba(246,214,124,.45); background: rgba(0,0,0,.34); }
+  .mine .avatar { width: 34px; height: 34px; min-width: 0; min-height: 0; font-size: 15px; border-width: 2px; display: inline-grid; vertical-align: middle; margin-right: 6px; }
+  .mine .cards { min-height: 72px; margin-top: 2px; }
+  .mine .card { width: 50px; height: 70px; }
+  .raise-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .raise-row .btn { flex: 1 1 100px; min-height: 46px; font-size: 14.5px; border-radius: 12px; }
+  .stage-line { text-align: center; font-size: 12.5px; font-weight: 800; letter-spacing: .06em; color: #f6d67c; text-transform: uppercase; }
+
+  @media (max-width: 760px) {
+    .lobby-head { grid-template-columns: 1fr; gap: 8px; }
+    .lobby-head h1 { font-size: 24px; }
+    .lobby-head .sub { font-size: 13px; }
+    .panel { padding: 10px; }
+    .lobby-actions > .btn { flex: 1 1 40%; min-height: 46px; font-size: 15px; }
+    .join-wrap { flex: 1 1 100%; }
+    .join-wrap .btn { min-height: 46px; }
+    .lobby-stage { grid-template-columns: 1fr; grid-template-rows: minmax(150px, 25dvh) minmax(0, 1fr); }
+    .rooms-panel { padding: 10px; }
+    .link-hint { display: none; }
+    .seat { width: 104px; }
+    .seat .card { width: 27px; height: 38px; }
+    .seat .cards { min-height: 40px; }
+    .center-zone .card { width: 36px; height: 50px; }
+    .mine .card { width: 44px; height: 62px; }
+    .mine .cards { min-height: 64px; }
+    .table-print { display: none; }
+  }
+
+  /* solo blackjack: tata letak sederhana dealer vs kamu */
+  .felt-solo { display: flex; flex-direction: column; overflow-y: auto; }
+  .felt-solo::before { display: none; }
+  .felt-solo .opponents { position: static; display: flex; justify-content: center; pointer-events: auto; }
+  .felt-solo .seat { position: static; transform: none; width: 230px; }
+  .felt-solo .mine { position: static; transform: none; margin-top: auto; }
+
+  /* ---------- lobi kasino ---------- */
+  .lobby-head h1 { font-size: clamp(22px, 3vw, 32px); }
+  .lobby-stage { grid-template-columns: 238px minmax(0, 1fr) 308px; }
+  .game-list { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .game-tile { display: flex; align-items: center; gap: 10px; text-align: left; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(246,214,124,.30); background: rgba(0,0,0,.30); color: #f3ead2; font-weight: 800; font-size: 15px; flex: none; }
+  .game-tile .game-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.4); border: 1px solid rgba(246,214,124,.45); font-size: 16px; }
+  .game-tile.active { background: linear-gradient(180deg, #f6d67c, #d9a521); color: #3d2c02; border-color: #ffe9a8; }
+  .game-tile.active .game-icon { background: rgba(255,255,255,.55); }
+  .side-actions { display: flex; flex-direction: column; gap: 8px; }
+  .side-actions .join-wrap { flex: none; }
+  .side-actions .join-wrap input { height: 48px; min-height: 48px; }
+  .side-actions .join-wrap .btn { min-height: 48px; }
+  .pv-print { top: 23.5%; font-size: 2.2cqw; }
+  .pv-center { top: 47%; }
+  .side-actions > .btn { min-height: 48px; font-size: 15.5px; }
+  #pvpActions { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #pvpActions[hidden], #bandarActions[hidden] { display: none; }
+  .rooms-panel .rooms { min-height: 0; }
+  .room-item { flex-wrap: wrap; }
+
+  /* elemen meja bandar: dadu, domino, roda */
+  .die { width: 52px; height: 52px; border-radius: 12px; background: #fffdf5; box-shadow: 0 3px 7px rgba(0,0,0,.45); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 7px; flex: none; }
+  .die i { width: 9px; height: 9px; border-radius: 50%; background: #1c1c1c; place-self: center; visibility: hidden; }
+  .die i.on { visibility: visible; }
+  .die.red i.on { background: #c0271b; }
+  .domino { width: 40px; height: 76px; border-radius: 8px; background: #fffdf5; box-shadow: 0 3px 7px rgba(0,0,0,.45); display: flex; flex-direction: column; flex: none; overflow: hidden; }
+  .domino .half { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 4px; }
+  .domino .half + .half { border-top: 2px solid #1c1c1c; }
+  .domino i { width: 6.5px; height: 6.5px; border-radius: 50%; background: #1c1c1c; place-self: center; visibility: hidden; }
+  .domino i.on { visibility: visible; }
+  .wheel { width: 148px; height: 148px; border-radius: 50%; border: 10px solid #5b3a1a; box-shadow: 0 6px 16px rgba(0,0,0,.5), inset 0 0 0 3px rgba(246,214,124,.7); display: grid; place-items: center; margin: 0 auto; transition: transform 1s cubic-bezier(.15,.8,.25,1); background: repeating-conic-gradient(#b03a2e 0deg 9.73deg, #1c1c1c 9.73deg 19.46deg); }
+  .wheel .wheel-center { width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #2a8a57, #0e4a2b); border: 2px solid #f6d67c; display: grid; place-items: center; font-weight: 900; font-size: 24px; color: #fff; }
+  .opt-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .opt-btn { flex: 1 1 96px; min-height: 46px; border-radius: 12px; border: 1px solid rgba(246,214,124,.5); background: rgba(0,0,0,.32); color: #f3ead2; font-weight: 800; font-size: 14.5px; padding: 6px 8px; }
+  .opt-btn small { display: block; font-size: 11px; font-weight: 700; color: #cfe3d2; }
+  .opt-btn.sel { background: linear-gradient(180deg, #f6d67c, #d9a521); color: #3d2c02; border-color: #ffe9a8; }
+  .opt-btn.sel small { color: #5c4304; }
+  .opt-btn.opt-red { border-color: #e07a6b; } .opt-btn.opt-black { border-color: #888; }
+  .num-input { width: 110px; min-height: 46px; border-radius: 12px; border: 1px solid rgba(246,214,124,.5); background: rgba(0,0,0,.4); color: #fff; padding: 6px 10px; text-align: center; font-weight: 800; font-size: 16px; }
+  #viewBandar { width: min(880px, 100%); align-self: center; }
+  #bandarMine .domino { width: 36px; height: 68px; }
+  .pv-center .die { width: 9cqw; height: 9cqw; border-radius: 1.6cqw; padding: 1.2cqw; }
+  .pv-center .die i { width: 1.5cqw; height: 1.5cqw; }
+  .pv-center .domino { width: 7cqw; height: 13.4cqw; }
+  .pv-center .wheel { width: 24cqw; height: 24cqw; border-width: 1.8cqw; }
+  .pv-center .wheel .wheel-center { width: 10.5cqw; height: 10.5cqw; font-size: 4.2cqw; }
+
+  @media (max-width: 760px) {
+    .lobby-stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(138px, 22dvh) minmax(0, 1fr); }
+    .game-list { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
+    .game-tile { flex-direction: column; gap: 3px; min-height: 52px; padding: 6px 4px; font-size: 12px; text-align: center; justify-content: center; }
+    .game-tile .game-icon { width: 26px; height: 26px; font-size: 13px; }
+    .lobby-head .sub { display: none; }
+    .wheel { width: 118px; height: 118px; }
+    .die { width: 44px; height: 44px; }
+    .app { gap: 6px; padding-top: 6px; }
+    .lobby-head { padding: 8px 10px; gap: 4px; }
+    .lobby-head h1 { font-size: 19px; margin: 0; }
+    .lobby-head .label { margin-bottom: 3px; }
+    .lobby-head input[type="text"] { min-height: 40px; }
+    #playerHint { display: none; }
+    .game-list { gap: 5px; }
+    .game-tile { min-height: 44px; font-size: 11.5px; padding: 4px 2px; }
+    .game-tile .game-icon { width: 22px; height: 22px; font-size: 12px; }
+    .lobby-stage { grid-template-rows: auto minmax(116px, 19dvh) minmax(0, 1fr); gap: 6px; }
+    .rooms-panel { padding: 9px 10px; }
+    #gameDesc { font-size: 12px; margin-bottom: 6px !important; }
+    .side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .side-actions > .btn { min-height: 42px; font-size: 13.5px; padding: 6px 8px; }
+    .side-actions .join-wrap { grid-column: 1 / -1; }
+    .side-actions .join-wrap input { height: 42px; min-height: 42px; }
+    .side-actions .join-wrap .btn { min-height: 42px; }
+    #roomsLabel { margin: 7px 0 5px !important; }
+    .empty { padding: 8px; }
+  }
+
+  /* ---------- WA sheet ---------- */
+  .sheet-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end; justify-content: center; z-index: 30; }
+  .sheet-wrap.show { display: flex; }
+  .sheet {
+    width: min(560px, 100%); max-height: 88dvh; overflow-y: auto;
+    background: #0e3d24; border: 1px solid rgba(246,214,124,.4); border-bottom: none;
+    border-radius: 20px 20px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .sheet h2 { margin: 0; font-size: 19px; font-family: Georgia, serif; color: #fff8e6; }
+  .wa-code { font-size: 30px; font-weight: 900; letter-spacing: .3em; text-align: center; color: #f6d67c; background: rgba(0,0,0,.4); border: 1px dashed rgba(246,214,124,.6); border-radius: 14px; padding: 10px 6px 10px 16px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+    background: #10281a; color: #f3ead2; border: 1px solid rgba(246,214,124,.6); border-radius: 12px;
+    padding: 10px 16px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: .25s; z-index: 40;
+    max-width: min(92vw, 480px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  @media (max-width: 420px) {
+    .brand { font-size: 17px; }
+    .btn { padding: 8px 10px; }
+    .seat { min-width: 104px; flex-basis: 104px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><span class="suit">♠</span> Kasino</div>
+    <div class="spacer"></div>
+    <button class="btn btn-claim" id="claimBtn" type="button" hidden>Klaim +100</button>
+    <div class="saldo" title="Saldo chip"><span class="chipdot">C</span><span id="saldoVal">—</span></div>
+    <button class="btn btn-wa" id="waBtn" type="button">WhatsApp</button>
+  </div>
+  <div class="banner" id="netBanner">Koneksi ke server game gagal. Cek internet kamu — halaman akan mencoba lagi otomatis.</div>
+
+  <!-- ============ LOBBY ============ -->
+  <section class="view active" id="viewLobby">
+    <div class="panel lobby-head">
+      <div>
+        <h1>Lobi Kasino — satu saldo, semua meja.</h1>
+        <p class="sub">Saldo habis? Klaim <strong>+100 chip gratis tiap 1 menit</strong>, tidak bisa ditumpuk.</p>
+      </div>
+      <div>
+        <div class="label">Nama kamu</div>
+        <div class="row">
+          <div class="grow"><input type="text" id="nameInput" maxlength="18" placeholder="mis. Rio" autocomplete="nickname" /></div>
+          <button class="btn btn-gold" id="saveNameBtn" type="button">Simpan</button>
+        </div>
+        <p class="hint" id="playerHint" style="margin:7px 0 0">Pemain baru dapat 1.000 chip. Satu saldo untuk semua game, tersimpan di server.</p>
+      </div>
+    </div>
+
+    <div class="lobby-stage">
+      <nav class="game-list" id="gameList" aria-label="Daftar game">
+        <button class="game-tile active" type="button" data-game="blackjack"><span class="game-icon">🃏</span><span>Blackjack</span></button>
+        <button class="game-tile" type="button" data-game="holdem"><span class="game-icon">♠️</span><span>Hold'em Poker</span></button>
+        <button class="game-tile" type="button" data-game="omaha"><span class="game-icon">♥️</span><span>Omaha Poker</span></button>
+        <button class="game-tile" type="button" data-game="baccarat"><span class="game-icon">♦️</span><span>Baccarat</span></button>
+        <button class="game-tile" type="button" data-game="roulette"><span class="game-icon">🎡</span><span>Roulette</span></button>
+        <button class="game-tile" type="button" data-game="sicbo"><span class="game-icon">🎲</span><span>Sic Bo</span></button>
+        <button class="game-tile" type="button" data-game="dragon"><span class="game-icon">🐲</span><span>Dragon Tiger</span></button>
+        <button class="game-tile" type="button" data-game="tcp"><span class="game-icon">3♠</span><span>Poker 3 Kartu</span></button>
+        <button class="game-tile" type="button" data-game="qiuqiu"><span class="game-icon">99</span><span>Domino QiuQiu</span></button>
+      </nav>
+
+      <div class="table-scene" aria-hidden="true">
+        <div class="bj-table">
+          <div class="rail"></div>
+          <div class="felt-in"></div>
+          <div class="pv-dealer">
+            <div class="avatar dealer-av">D</div>
+            <div><span class="seat-tag">Dealer</span></div>
+          </div>
+          <div class="pv-print" id="pvPrint">SATU POT BERSAMA</div>
+          <div class="pv-center">
+            <div class="cards" id="pvCenterCards"></div>
+            <div class="pv-pot">
+              <div class="chip-stack"><span class="scene-chip c50">50</span><span class="scene-chip c100">100</span><span class="scene-chip c25">25</span></div>
+              <div style="margin-top:1cqw"><span class="pv-pot-badge" id="pvPot">POT 175</span></div>
+            </div>
+          </div>
+          <div class="pv-seat" style="left:15%;top:52%">
+            <div class="avatar" style="background:#b03a2e">2</div>
+            <div><span class="seat-tag">Kursi 2 <span class="mini-chip c25">25</span></span></div>
+            <div class="cards pv-opp-cards"></div>
+          </div>
+          <div class="pv-seat" style="left:29%;top:31%">
+            <div class="avatar" style="background:#2471a3">3</div>
+            <div><span class="seat-tag">Kursi 3 <span class="mini-chip c50">50</span></span></div>
+            <div class="cards pv-opp-cards"></div>
+          </div>
+          <div class="pv-seat" style="left:71%;top:31%">
+            <div class="avatar" style="background:#7d3c0a">4</div>
+            <div><span class="seat-tag">Kursi 4 <span class="mini-chip c50">50</span></span></div>
+            <div class="cards pv-opp-cards"></div>
+          </div>
+          <div class="pv-seat" style="left:85%;top:52%">
+            <div class="avatar" style="background:#1e8449">5</div>
+            <div><span class="seat-tag">Kursi 5 <span class="mini-chip c25">25</span></span></div>
+            <div class="cards pv-opp-cards"></div>
+          </div>
+          <div class="pv-seat pv-mine" style="left:50%;top:80%">
+            <div class="cards" id="pvMineCards"></div>
+            <div><span class="seat-tag">Kamu <span class="mini-chip c100">100</span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rooms-panel">
+        <div class="label" id="gameNameLabel" style="margin:0 0 4px">🃏 Blackjack</div>
+        <p class="hint" id="gameDesc" style="margin:0 0 10px"></p>
+        <div id="pvpActions">
+          <div class="side-actions">
+            <button class="btn btn-gold" id="createBtn" type="button">＋ Buat Meja</button>
+            <button class="btn" id="soloBtn" type="button">Solo vs Dealer</button>
+            <div class="join-wrap">
+              <input type="text" id="joinCode" class="code-input" maxlength="5" placeholder="KODE" />
+              <button class="btn btn-green" id="joinBtn" type="button">Gabung</button>
+            </div>
+          </div>
+          <div class="label" id="roomsLabel" style="margin:10px 0 8px">Meja terbuka</div>
+          <div class="rooms" id="roomList"><div class="empty">Memuat daftar meja…</div></div>
+        </div>
+        <div id="bandarActions" hidden>
+          <button class="btn btn-gold big-btn" id="bandarPlayBtn" type="button">Main Sekarang</button>
+          <p class="hint" style="margin:10px 0 0">Meja bandar — langsung main lawan dealer, taruhan chip dari saldo yang sama.</p>
+        </div>
+        <p class="hint link-hint">Link publik: evanrempong-dev.github.io/blackjack</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROOM ============ -->
+  <section class="view" id="viewRoom">
+    <div class="table-head">
+      <div class="pot">POT <span id="potVal">0</span></div>
+      <div class="status-line" id="roomStatus">…</div>
+      <button class="btn" id="inviteBtn" type="button">Undang via WA</button>
+      <button class="btn" id="leaveBtn" type="button">Keluar</button>
+    </div>
+    <div class="felt">
+      <div class="dealer-seat">
+        <div class="avatar dealer-av">D</div>
+        <div><span class="seat-tag">Dealer</span></div>
+      </div>
+      <div class="table-print" id="tablePrint">SATU POT BERSAMA</div>
+      <div class="center-zone" id="centerZone">
+        <div class="cards" id="communityCards"></div>
+        <div><span class="center-pot" id="centerPot">POT 0</span></div>
+      </div>
+      <div class="opponents" id="opponents"></div>
+      <div class="mine" id="mineZone">
+        <div class="seat-name"><span class="avatar" id="myAvatar">K</span><span id="myName">Kamu</span></div>
+        <div class="cards" id="myCards"></div>
+        <div><span class="score" id="myScore" hidden>0</span></div>
+      </div>
+    </div>
+    <div class="result" id="roomResult" hidden></div>
+    <div class="controls" id="roomControls"></div>
+  </section>
+
+  <!-- ============ SOLO ============ -->
+  <section class="view" id="viewSolo">
+    <div class="table-head">
+      <div class="pot">TARUHAN <span id="soloBetVal">0</span></div>
+      <div class="status-line" id="soloStatus">Pasang taruhan, lalu Bagi Kartu. Blackjack dibayar 3:2.</div>
+      <button class="btn" id="soloBackBtn" type="button">Kembali</button>
+    </div>
+    <div class="felt felt-solo">
+      <div class="opponents">
+        <div class="seat" style="max-width:230px">
+          <div class="seat-name">Dealer</div>
+          <div class="cards" id="dealerCards"></div>
+          <div class="seat-info" id="dealerScore"></div>
+        </div>
+      </div>
+      <div class="mine">
+        <div class="seat-name">Kartu kamu</div>
+        <div class="cards" id="soloCards"></div>
+        <div><span class="score" id="soloScore" hidden>0</span></div>
+      </div>
+    </div>
+    <div class="result" id="soloResult" hidden></div>
+    <div class="controls" id="soloControls"></div>
+  </section>
+  <!-- ============ MEJA BANDAR ============ -->
+  <section class="view" id="viewBandar">
+    <div class="table-head">
+      <div class="pot">TARUHAN <span id="bandarBetVal">0</span></div>
+      <div class="status-line" id="bandarStatus">Pasang taruhanmu.</div>
+      <button class="btn" id="bandarBackBtn" type="button">Kembali</button>
+    </div>
+    <div class="felt">
+      <div class="dealer-seat">
+        <div class="avatar dealer-av">D</div>
+        <div><span class="seat-tag">Dealer / Bandar</span></div>
+      </div>
+      <div class="table-print" id="bandarPrint">MEJA BANDAR</div>
+      <div class="center-zone" id="bandarCenterZone">
+        <div class="cards" id="bandarCenter"></div>
+        <div><span class="center-pot" id="bandarCenterLabel">POT 0</span></div>
+      </div>
+      <div class="opponents" id="bandarSeats"></div>
+      <div class="mine" id="bandarMineZone">
+        <div class="seat-name"><span class="avatar" id="bandarAvatar">K</span><span id="bandarMyName">Kamu</span></div>
+        <div class="cards" id="bandarMine"></div>
+        <div><span class="score" id="bandarScore" hidden>0</span></div>
+      </div>
+    </div>
+    <div class="result" id="bandarResult" hidden></div>
+    <div class="controls" id="bandarControls"></div>
+  </section>
+</div>
+
+<!-- ============ WA SHEET ============ -->
+<div class="sheet-wrap" id="waSheet">
+  <div class="sheet" role="dialog" aria-label="Panel WhatsApp">
+    <div class="row"><h2 style="flex:1">Sambung WhatsApp</h2><button class="btn" id="waClose" type="button">Tutup</button></div>
+    <div>
+      <div class="label">Kode sambung kamu</div>
+      <div class="wa-code" id="waCode">------</div>
+      <p class="hint">Kirim kode ini ke nomor WA tujuan dengan format <strong>blackjack sambung &lt;KODE&gt;</strong> untuk menghubungkan akun WA dengan saldo &amp; meja kamu.</p>
+    </div>
+    <div class="row">
+      <button class="btn grow" id="waCopy" type="button">Salin Kode</button>
+      <button class="btn btn-wa grow" id="waShare" type="button">Kirim via WhatsApp</button>
+    </div>
+    <div>
+      <div class="label">Nomor WA tujuan</div>
+      <input type="tel" id="waNumber" value="6281511682352" placeholder="mis. 6281511682352" inputmode="tel" />
+      <p class="hint" id="waHint">Tombol kirim kode &amp; undangan meja membuka chat WhatsApp ke nomor ini dengan pesan terisi otomatis. Nomornya bisa kamu ganti.</p>
+    </div>
+    <button class="btn btn-wa big-btn" id="waInvite" type="button">Undang teman ke meja / game ini</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= server (Firebase RTDB, node khusus blackjack) ================= */
+  var DB_ROOT = "https://kebun-3-kerajaan-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var DB = DB_ROOT + "/blackjack"; /* saldo pemain bersama semua game: blackjack/players */
+  var GAME_DB = { blackjack: DB_ROOT + "/blackjack", holdem: DB_ROOT + "/poker", omaha: DB_ROOT + "/omaha" };
+  function roomBase(game) { return GAME_DB[game] || DB; }
+  var PUBLIC_LINK = "https://evanrempong-dev.github.io/blackjack/";
+  var CLAIM_AMOUNT = 100, CLAIM_COOLDOWN = 60000, START_BALANCE = 1000, MAX_PLAYERS = 5, TURN_MS = 45000;
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return Number(n || 0).toLocaleString("id-ID"); }
+  function now() { return Date.now(); }
+  function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function toArr(v) {
+    if (!v) return [];
+    if (Array.isArray(v)) return v.filter(function (x) { return x != null; });
+    return Object.keys(v).sort(function (a, b) { return a - b; }).map(function (k) { return v[k]; });
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+  }
+  function netFail(on) { $("netBanner").classList.toggle("show", !!on); }
+
+  function req(method, path, body, headers, base) {
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 9000) : null;
+    var opts = { method: method, headers: headers || {} };
+    if (ctrl) opts.signal = ctrl.signal;
+    if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    return fetch((base || DB) + path + ".json", opts).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.text().then(function (txt) {
+        var data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+        return { ok: r.ok, status: r.status, data: data, etag: r.headers.get("ETag") };
+      });
+    }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+  function get(path, base) { return req("GET", path, undefined, undefined, base).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); netFail(false); return r.data; }); }
+  function put(path, data) { return req("PUT", path, data).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.data; }); }
+  function patch(path, data, base) { return req("PATCH", path, data, undefined, base).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.data; }); }
+  function del(path) { return req("DELETE", path).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); }); }
+
+  /* Transaksi optimistis pakai ETag (if-match); fn boleh mengembalikan
+     undefined untuk membatalkan, atau melempar {msg} untuk error ramah. */
+  function transact(path, fn, base) {
+    var attempt = 0;
+    function step() {
+      attempt++;
+      return req("GET", path, undefined, { "X-Firebase-ETag": "true" }, base).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        netFail(false);
+        var next = fn(clone(r.data));
+        if (next === undefined) return { aborted: true, data: r.data };
+        var headers = {};
+        if (r.etag) headers["if-match"] = r.etag;
+        return req("PUT", path, next, headers, base).then(function (w) {
+          if (w.status === 412 && attempt < 8) return step();
+          if (!w.ok) throw new Error("HTTP " + w.status);
+          return { aborted: false, data: next };
+        });
+      });
+    }
+    return step();
+  }
+
+  /* ================= identitas & saldo ================= */
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function randCode(len, alphabet) {
+    var a = alphabet || "ABCDEFGHJKMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < len; i++) s += a[Math.floor(Math.random() * a.length)];
+    return s;
+  }
+  var pid = lsGet("bj_pid");
+  if (!pid) { pid = "p" + randCode(10, "abcdefghijklmnopqrstuvwxyz0123456789"); lsSet("bj_pid", pid); }
+
+  var me = null;            // {name, balance, lastClaim, waCode, creditedRounds}
+  var roomCode = null, room = null, roomGame = "blackjack", selectedGame = "blackjack";
+  var pokerSolo = null; /* state meja poker lokal vs komputer */
+  var GAMES = {
+    blackjack: { name: "Blackjack", icon: "🃏", pvp: true, print: "SATU POT BERSAMA",
+      desc: "PvP maks 5 player. Semua pasang chip ke pot, kartu lawan tertutup sampai showdown — nilai tertinggi tanpa bust ambil potnya." },
+    holdem: { name: "Texas Hold'em Poker", icon: "♠️", pvp: true, hole: 2, print: "TEXAS HOLD'EM · BLIND 5/10",
+      desc: "PvP maks 5 player, blind 5/10, buy-in maks 500. 2 kartu hole, ronde Preflop → Flop → Turn → River → Showdown. Fold / Check / Call / Raise / All-in." },
+    omaha: { name: "Omaha Poker", icon: "♥️", pvp: true, hole: 4, print: "OMAHA · BLIND 5/10",
+      desc: "PvP maks 5 player, blind 5/10, buy-in maks 500. 4 kartu hole, wajib pakai tepat 2 kartu hole + 3 kartu komunitas. Ronde sama seperti Hold'em." },
+    baccarat: { name: "Baccarat", icon: "♦️", print: "BACCARAT · PLAYER / BANKER / TIE",
+      desc: "Taruhan Player (1:1), Banker (0,95:1), atau Tie (8:1). Poin kartu 10/J/Q/K = 0, As = 1, total diambil digit terakhir. Kartu ketiga mengikuti aturan standar baccarat." },
+    roulette: { name: "Roulette", icon: "🎡", print: "ROULETTE EROPA · 0–36",
+      desc: "Roda Eropa 0–36. Merah/Hitam, Ganjil/Genap, Besar/Kecil dibayar 1:1; angka tunggal 35:1. Angka 0 membuat taruhan luar kalah." },
+    sicbo: { name: "Sic Bo", icon: "🎲", print: "SIC BO · 3 DADU",
+      desc: "3 dadu. Besar (11–17) / Kecil (4–10) 1:1 (kalah bila triple), total spesifik 6:1 s/d 50:1, angka muncul 1:1 / 2:1 / 3:1." },
+    dragon: { name: "Dragon Tiger", icon: "🐲", print: "DRAGON vs TIGER",
+      desc: "Satu kartu Dragon, satu kartu Tiger — nilai tertinggi menang (As rendah, K tertinggi). Seri: taruhan Dragon/Tiger kembali setengah, taruhan Tie dibayar 8:1." },
+    tcp: { name: "Poker 3 Kartu", icon: "3♠", print: "THREE CARD POKER",
+      desc: "3 kartu lawan dealer. Pasang Ante, lalu Play (taruhan sama) atau Fold. Dealer kualifikasi Q-high; Ante & Play dibayar 1:1, bonus Ante: Straight 1:1, Trips 4:1, Straight Flush 5:1." },
+    qiuqiu: { name: "Domino QiuQiu", icon: "99", print: "DOMINO QIUQIU · 99",
+      desc: "4 kartu domino jadi 2 pasang, nilai pasangan = total pip digit terakhir (qiu = 9 tertinggi). Pasangan tertinggi lalu pasangan kedua menentukan menang; 9–9 = QiuQiu. Seri taruhan kembali, menang 1:1." }
+  };
+  function isPokerGame(g) { return g === "holdem" || g === "omaha"; }
+  var selectedBet = 25, soloSelectedBet = 25;
+  var busy = false;
+
+  function loadMe() {
+    return get("/players/" + pid).then(function (p) {
+      if (p && typeof p === "object") { me = p; }
+      renderTop(); renderLobbyHint();
+      return me;
+    }).catch(function () { netFail(true); renderTop(); });
+  }
+  function ensureMe(name) {
+    return transact("/players/" + pid, function (p) {
+      if (!p) return { name: name, balance: START_BALANCE, lastClaim: 0, waCode: randCode(6), createdAt: now(), creditedRounds: [] };
+      p.name = name; if (!p.waCode) p.waCode = randCode(6);
+      return p;
+    }).then(function (r) { me = r.data; renderTop(); renderLobbyHint(); return me; });
+  }
+  function activeBet() {
+    var b = 0;
+    if (room && room.meta && (room.meta.phase === "betting" || room.meta.phase === "playing")) {
+      var rp = room.players && room.players[pid];
+      if (rp) b += Number(rp.bet) || 0;
+    }
+    if (solo.phase === "playing") b += solo.bet;
+    if (room && isPokerGame(roomGame) && room.players && room.players[pid]) {
+      b += (Number(room.players[pid].stack) || 0) + (Number(room.players[pid].totalBet) || 0);
+    }
+    if (pokerSolo && pokerSolo.players[pid]) b += (Number(pokerSolo.players[pid].stack) || 0) + (Number(pokerSolo.players[pid].totalBet) || 0);
+    if (typeof bandar !== "undefined" && bandar.activeBet) b += bandar.activeBet;
+    return b;
+  }
+  function renderTop() {
+    $("saldoVal").textContent = me ? fmt(me.balance) : "—";
+    $("waCode").textContent = me && me.waCode ? me.waCode : "------";
+    renderClaim();
+  }
+  function claimState() {
+    if (!me) return { show: false };
+    var total = (Number(me.balance) || 0) + activeBet();
+    if (total > 0) return { show: false };
+    var wait = CLAIM_COOLDOWN - (now() - (Number(me.lastClaim) || 0));
+    return { show: true, ready: wait <= 0, waitSec: Math.ceil(wait / 1000) };
+  }
+  function renderClaim() {
+    var s = claimState(), btn = $("claimBtn");
+    btn.hidden = !s.show;
+    if (!s.show) return;
+    btn.disabled = !s.ready || busy;
+    btn.textContent = s.ready ? "Klaim +" + CLAIM_AMOUNT : "Klaim +" + CLAIM_AMOUNT + " (" + s.waitSec + " dtk)";
+  }
+  setInterval(renderClaim, 1000);
+
+  $("claimBtn").addEventListener("click", function () {
+    if (!me || busy) return;
+    var bet = activeBet();
+    busy = true; renderClaim();
+    transact("/players/" + pid, function (p) {
+      if (!p) throw { msg: "Simpan nama dulu ya." };
+      if ((Number(p.balance) || 0) + bet > 0) throw { msg: "Saldo kamu belum habis, klaim gratis belum bisa." };
+      var wait = CLAIM_COOLDOWN - (now() - (Number(p.lastClaim) || 0));
+      if (wait > 0) throw { msg: "Tunggu " + Math.ceil(wait / 1000) + " detik lagi. Klaim tidak bisa ditumpuk." };
+      p.balance = (Number(p.balance) || 0) + CLAIM_AMOUNT;
+      p.lastClaim = now();
+      return p;
+    }).then(function (r) {
+      me = r.data; toast("+" + CLAIM_AMOUNT + " chip masuk. Selamat main lagi!");
+    }).catch(function (e) { toast(e && e.msg ? e.msg : "Klaim gagal, coba lagi."); })
+      .then(function () { busy = false; renderTop(); });
+  });
+
+  function deduct(amount) {
+    return transact("/players/" + pid, function (p) {
+      if (!p) throw { msg: "Simpan nama dulu ya." };
+      if ((Number(p.balance) || 0) < amount) throw { msg: "Saldo tidak cukup untuk taruhan " + fmt(amount) + "." };
+      p.balance -= amount; return p;
+    }).then(function (r) { me = r.data; renderTop(); });
+  }
+  function credit(amount, roundKey) {
+    if (!amount || amount <= 0) return Promise.resolve();
+    return transact("/players/" + pid, function (p) {
+      if (!p) return undefined;
+      var done = toArr(p.creditedRounds);
+      if (roundKey && done.indexOf(roundKey) >= 0) return undefined;
+      p.balance = (Number(p.balance) || 0) + amount;
+      if (roundKey) { done.push(roundKey); p.creditedRounds = done.slice(-30); }
+      return p;
+    }).then(function (r) { if (r.data) { me = r.data; renderTop(); } });
+  }
+  function creditOther(otherPid, amount, roundKey) {
+    if (!amount || amount <= 0) return Promise.resolve();
+    return transact("/players/" + otherPid, function (p) {
+      if (!p) return undefined;
+      var done = toArr(p.creditedRounds);
+      if (roundKey && done.indexOf(roundKey) >= 0) return undefined;
+      p.balance = (Number(p.balance) || 0) + amount;
+      if (roundKey) { done.push(roundKey); p.creditedRounds = done.slice(-30); }
+      return p;
+    }).catch(function () {});
+  }
+
+  /* ================= kartu ================= */
+  var SUITS = { S: "♠", H: "♥", D: "♦", C: "♣" };
+  function newDeck() {
+    var ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"], deck = [];
+    Object.keys(SUITS).forEach(function (s) { ranks.forEach(function (r) { deck.push(r + s); }); });
+    for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+    return deck;
+  }
+  function cardVal(c) {
+    var r = c.slice(0, -1);
+    if (r === "A") return 11;
+    if (r === "K" || r === "Q" || r === "J") return 10;
+    return parseInt(r, 10);
+  }
+  function score(cards) {
+    var total = 0, aces = 0;
+    cards.forEach(function (c) { total += cardVal(c); if (c[0] === "A") aces++; });
+    while (total > 21 && aces > 0) { total -= 10; aces--; }
+    return total;
+  }
+  function cardEl(c, faceDown) {
+    var d = document.createElement("div");
+    /* kartu dari server divalidasi allowlist — jangan pernah render mentah */
+    var valid = typeof c === "string" && /^(A|2|3|4|5|6|7|8|9|10|J|Q|K)[SHDC]$/.test(c);
+    if (faceDown || !valid) {
+      d.className = "card back";
+      var bp = document.createElement("span"); bp.className = "pip"; bp.textContent = "♠";
+      d.appendChild(bp);
+      return d;
+    }
+    var suit = c.slice(-1), rank = c.slice(0, -1);
+    d.className = "card" + ((suit === "H" || suit === "D") ? " red" : "");
+    var corner = document.createElement("span"); corner.className = "corner";
+    corner.appendChild(document.createTextNode(rank));
+    corner.appendChild(document.createElement("br"));
+    corner.appendChild(document.createTextNode(SUITS[suit]));
+    var pip = document.createElement("span"); pip.className = "pip"; pip.textContent = SUITS[suit];
+    d.appendChild(corner); d.appendChild(pip);
+    return d;
+  }
+  function renderCards(el, cards, faceDown) {
+    el.innerHTML = "";
+    cards.forEach(function (c) { el.appendChild(cardEl(c, faceDown)); });
+  }
+
+  /* ================= navigasi ================= */
+  function show(view) {
+    ["viewLobby", "viewRoom", "viewSolo", "viewBandar"].forEach(function (v) { $(v).classList.toggle("active", v === view); });
+  }
+  function requireName() {
+    var name = $("nameInput").value.trim().slice(0, 18);
+    if (me && me.name && !name) name = me.name;
+    if (!name) { toast("Isi nama kamu dulu ya."); $("nameInput").focus(); return Promise.reject({ silent: true }); }
+    lsSet("bj_name", name);
+    if (me && me.name === name && me.waCode) return Promise.resolve(me);
+    return ensureMe(name);
+  }
+  function renderLobbyHint() {
+    if (me) $("playerHint").textContent = "Halo, " + me.name + "! Saldo kamu " + fmt(me.balance) + " chip — satu saldo untuk semua game.";
+  }
+  $("saveNameBtn").addEventListener("click", function () {
+    requireName().then(function () { toast("Nama tersimpan. Saldo: " + fmt(me.balance) + " chip."); })
+      .catch(function (e) { if (!e || !e.silent) toast("Gagal menyimpan, cek koneksi."); });
+  });
+
+  /* ================= lobby / daftar meja ================= */
+  function roomPlayers(r) {
+    if (!r || !r.players) return [];
+    return Object.keys(r.players).map(function (id) {
+      var p = r.players[id]; p.id = id;
+      p.cards = toArr(p.cards).filter(function (c) { return typeof c === "string" && /^(A|2|3|4|5|6|7|8|9|10|J|Q|K)[SHDC]$/.test(c); });
+      return p;
+    }).sort(function (a, b) { return (a.joinedAt || 0) - (b.joinedAt || 0); });
+  }
+  function potOf(r) {
+    return roomPlayers(r).reduce(function (s, p) { return s + (Number(p.bet) || 0); }, 0);
+  }
+  /* ================= lobi kasino: pilih game + pratinjau meja ================= */
+  function sceneCard(c, down) { var el = cardEl(c, down); el.classList.add("scene-card"); return el; }
+  function renderPreview() {
+    var g = GAMES[selectedGame];
+    $("pvPrint").textContent = g.print;
+    document.querySelectorAll(".pv-opp-cards").forEach(function (el) {
+      el.innerHTML = ""; el.appendChild(sceneCard(null, true)); el.appendChild(sceneCard(null, true));
+    });
+    var center = $("pvCenterCards"), mine = $("pvMineCards");
+    center.innerHTML = ""; mine.innerHTML = "";
+    function addCards(el, list) { list.forEach(function (c) { el.appendChild(sceneCard(c, false)); }); }
+    if (selectedGame === "blackjack") { addCards(mine, ["AS", "KH"]); }
+    else if (selectedGame === "holdem") { addCards(center, ["10S", "JH", "QD", "KC", "AS"]); addCards(mine, ["AH", "KS"]); }
+    else if (selectedGame === "omaha") { addCards(center, ["10S", "JH", "QD", "KC", "AS"]); addCards(mine, ["AH", "KS", "QH", "JS"]); }
+    else if (selectedGame === "baccarat") { addCards(center, ["9H", "7D"]); addCards(mine, ["8S", "KD"]); }
+    else if (selectedGame === "dragon") { addCards(center, ["KH", "9D"]); addCards(mine, ["QS", "QS"]); mine.innerHTML = ""; addCards(mine, ["KH"]); }
+    else if (selectedGame === "tcp") { addCards(center, [null, null, null].map(function () { return null; })); center.innerHTML = "";
+      [1,2,3].forEach(function () { center.appendChild(sceneCard(null, true)); }); addCards(mine, ["AS", "KS", "QS"]); }
+    else if (selectedGame === "roulette") {
+      var w = document.createElement("div"); w.className = "wheel";
+      w.innerHTML = '<div class="wheel-center">17</div>'; center.appendChild(w);
+      addCards(mine, ["AH", "KS"]); mine.innerHTML = "";
+      var ch = document.createElement("span"); ch.className = "scene-chip c100"; ch.textContent = "100"; mine.appendChild(ch);
+    } else if (selectedGame === "sicbo") {
+      [6, 5, 4].forEach(function (n) { center.appendChild(dieEl(n)); });
+      var ch2 = document.createElement("span"); ch2.className = "scene-chip c50"; ch2.textContent = "50"; mine.appendChild(ch2);
+    } else if (selectedGame === "qiuqiu") {
+      center.appendChild(dominoEl(6, 3)); center.appendChild(dominoEl(5, 4));
+      mine.appendChild(dominoEl(6, 3)); mine.appendChild(dominoEl(4, 5));
+    }
+    $("pvPot").textContent = g.pvp ? "POT 175" : "TARUHAN 100";
+  }
+  function selectGame(game) {
+    if (!GAMES[game]) return;
+    selectedGame = game;
+    var g = GAMES[game];
+    document.querySelectorAll(".game-tile").forEach(function (t) {
+      t.classList.toggle("active", t.getAttribute("data-game") === game);
+    });
+    $("gameNameLabel").textContent = g.icon + " " + g.name;
+    $("gameDesc").textContent = g.desc;
+    $("pvpActions").hidden = !g.pvp;
+    $("bandarActions").hidden = !!g.pvp;
+    if (g.pvp) {
+      $("createBtn").textContent = "＋ Buat Meja " + g.name;
+      $("soloBtn").textContent = game === "blackjack" ? "Solo vs Dealer" : "Solo vs Komputer";
+      $("roomsLabel").textContent = "Meja " + g.name + " terbuka";
+      loadRooms();
+    }
+    renderPreview();
+  }
+  document.querySelectorAll(".game-tile").forEach(function (t) {
+    t.addEventListener("click", function () { selectGame(t.getAttribute("data-game")); });
+  });
+
+  function loadRooms() {
+    if (roomCode || pokerSolo || !GAMES[selectedGame].pvp) return;
+    var game = selectedGame;
+    get("/rooms", roomBase(game)).then(function (rooms) {
+      if (game !== selectedGame) return;
+      var list = $("roomList"); list.innerHTML = "";
+      var open = [];
+      if (rooms) Object.keys(rooms).forEach(function (code) {
+        var r = rooms[code];
+        if (!r || !r.meta) return;
+        var ps = roomPlayers(r);
+        var fresh = now() - (Number(r.meta.updatedAt) || 0) < 15 * 60 * 1000;
+        var joinable = isPokerGame(game)
+          ? (r.meta.phase === "waiting" || r.meta.phase === "showdown")
+          : (r.meta.phase === "betting" || r.meta.phase === "done");
+        if (fresh && ps.length > 0 && ps.length < MAX_PLAYERS && joinable) {
+          open.push({ code: code, r: r, ps: ps });
+        }
+      });
+      open.sort(function (a, b) { return (b.r.meta.updatedAt || 0) - (a.r.meta.updatedAt || 0); });
+      if (!open.length) {
+        list.innerHTML = '<div class="empty">Belum ada meja ' + GAMES[game].name + ' terbuka.<br>Buat meja pertamamu, lalu undang teman lewat WhatsApp.</div>';
+        return;
+      }
+      open.slice(0, 20).forEach(function (o) {
+        var host = o.ps.filter(function (p) { return p.id === o.r.meta.host; })[0];
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "room-item";
+        b.innerHTML = '<span class="room-code"></span><span class="room-meta"></span><span class="spacer"></span><span class="badge turn">Gabung</span>';
+        b.querySelector(".room-code").textContent = o.code;
+        b.querySelector(".room-meta").textContent =
+          GAMES[game].icon + " " + GAMES[game].name + " · meja " + (host ? host.name : "?") + " · " + o.ps.length + "/" + MAX_PLAYERS + " player" +
+          (isPokerGame(game) ? " · blind 5/10" : " · pot " + fmt(potOf(o.r)));
+        b.addEventListener("click", function () { joinRoom(o.code); });
+        list.appendChild(b);
+      });
+    }).catch(function () { netFail(true); });
+  }
+
+  function freshPlayer(name) {
+    return { name: name, bet: 0, cards: [], status: "waiting", joinedAt: now(), lastSeen: now(), payout: 0 };
+  }
+  $("createBtn").addEventListener("click", function () {
+    if (busy) return; busy = true;
+    var game = selectedGame;
+    requireName().then(function () {
+      var code = randCode(5);
+      if (isPokerGame(game)) return pokerCreate(code, game);
+      return transact("/rooms/" + code, function (r) {
+        if (r) throw { msg: "Kode meja bentrok, coba lagi." };
+        var players = {}; players[pid] = freshPlayer(me.name);
+        return { meta: { code: code, host: pid, game: "blackjack", phase: "betting", round: 1, turn: null, deck: [], createdAt: now(), updatedAt: now(), turnDeadline: 0, credited: false, result: "" }, players: players };
+      }, roomBase(game)).then(function (res) { enterRoom(code, res.data, game); });
+    }).catch(function (e) { if (!e || !e.silent) toast(e && e.msg ? e.msg : "Gagal membuat meja, cek koneksi."); })
+      .then(function () { busy = false; });
+  });
+  function joinRoom(code) {
+    code = String(code || "").trim().toUpperCase();
+    if (code.length !== 5) { toast("Kode meja 5 karakter ya."); return; }
+    if (busy) return; busy = true;
+    var game = selectedGame;
+    requireName().then(function () {
+      if (isPokerGame(game)) return pokerJoin(code, game);
+      return transact("/rooms/" + code, function (r) {
+        if (!r || !r.meta) throw { msg: "Meja " + code + " tidak ditemukan." };
+        r.players = r.players || {};
+        if (r.players[pid]) { r.players[pid].name = me.name; r.players[pid].lastSeen = now(); return r; }
+        if (r.meta.phase === "playing") throw { msg: "Ronde sedang jalan. Tunggu ronde berikutnya atau pilih meja lain." };
+        if (Object.keys(r.players).length >= MAX_PLAYERS) throw { msg: "Meja sudah penuh (5 player)." };
+        r.players[pid] = freshPlayer(me.name);
+        r.meta.updatedAt = now();
+        return r;
+      }, roomBase(game)).then(function (res) { enterRoom(code, res.data, game); });
+    }).catch(function (e) { if (!e || !e.silent) toast(e && e.msg ? e.msg : "Gagal gabung meja, cek koneksi."); })
+      .then(function () { busy = false; });
+  }
+  $("joinBtn").addEventListener("click", function () { joinRoom($("joinCode").value); });
+
+  /* ================= di dalam meja ================= */
+  function enterRoom(code, data, game) {
+    roomCode = code; room = data; roomGame = game || "blackjack"; pokerSolo = null;
+    show("viewRoom"); renderRoom();
+    toast("Kamu di meja " + GAMES[roomGame].name + " " + code + ".");
+  }
+  function exitToLobby() {
+    roomCode = null; room = null; pokerSolo = null;
+    show("viewLobby"); selectGame(selectedGame); loadMe();
+  }
+  function pollRoom() {
+    if (!roomCode) return;
+    get("/rooms/" + roomCode, roomBase(roomGame)).then(function (r) {
+      if (!r) { toast("Meja sudah ditutup."); exitToLobby(); return; }
+      room = r; renderRoom();
+      if (roomGame === "blackjack") { maybeAutoDeal(); maybeCredit(); }
+    }).catch(function () { netFail(true); });
+  }
+  setInterval(function () { if (roomCode) pollRoom(); else if (!pokerSolo) loadRooms(); }, 1500);
+  setInterval(function () {
+    if (roomCode) patch("/rooms/" + roomCode + "/players/" + pid, { lastSeen: now() }, roomBase(roomGame)).catch(function () {});
+  }, 10000);
+
+  function mySeat() { return room && room.players ? room.players[pid] : null; }
+  function isHost() { return room && room.meta && room.meta.host === pid; }
+
+  /* kursi mengelilingi meja: posisi lawan menurut jumlahnya */
+  var SEAT_POS = {
+    1: [[50, 30]],
+    2: [[26, 36], [74, 36]],
+    3: [[17, 52], [50, 27], [83, 52]],
+    4: [[15, 56], [34, 28], [66, 28], [85, 56]]
+  };
+  var AV_COLORS = ["#2471a3", "#b03a2e", "#1e8449", "#7d3c0a", "#6c3483", "#117a65"];
+  function avatarColor(name) {
+    var h = 0; name = String(name || "?");
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return AV_COLORS[h % AV_COLORS.length];
+  }
+  function chipClass(amount) { return amount >= 100 ? "c100" : amount >= 50 ? "c50" : amount >= 25 ? "c25" : "c10"; }
+  /* satu kursi pemain di meja: avatar, nama, chip taruhan, kartu di depannya */
+  function seatEl(p, pos, opts) {
+    var seat = document.createElement("div");
+    seat.className = "seat" + (opts.turn ? " turn" : "") + (opts.winner ? " winner" : "") + (opts.folded ? " folded" : "");
+    seat.style.left = pos[0] + "%"; seat.style.top = pos[1] + "%";
+    seat.innerHTML = '<div class="avatar"></div><div class="seat-name"></div><div class="cards"></div>' +
+      (opts.bet > 0 ? '<div class="seat-bet"><span class="mini-chip ' + chipClass(opts.bet) + '">' + fmt(opts.bet) + "</span></div>" : "") +
+      '<div class="seat-info">' + (opts.info || "") + "</div>";
+    var av = seat.querySelector(".avatar");
+    av.textContent = String(p.name || "?").trim().charAt(0).toUpperCase() || "?";
+    av.style.background = avatarColor(p.name);
+    seat.querySelector(".seat-name").textContent = p.name + (opts.host ? " · host" : "");
+    renderCards(seat.querySelector(".cards"), opts.cards || [], opts.faceDown);
+    return seat;
+  }
+  function renderSeats(ps, makeOpts) {
+    var opp = $("opponents"); opp.innerHTML = "";
+    var others = ps.filter(function (p) { return p.id !== pid; });
+    var positions = SEAT_POS[Math.min(others.length, 4)] || [];
+    others.forEach(function (p, i) { opp.appendChild(seatEl(p, positions[i] || [50, 30], makeOpts(p))); });
+    return others.length;
+  }
+
+  function renderRoom() {
+    if (isPokerGame(roomGame)) { renderPokerRoom(); return; }
+    if (!room || !room.meta) return;
+    var meta = room.meta, ps = roomPlayers(room);
+    var mine = ps.filter(function (p) { return p.id === pid; })[0];
+    $("potVal").textContent = fmt(potOf(room));
+    $("tablePrint").textContent = GAMES.blackjack.print;
+    $("communityCards").innerHTML = "";
+    $("centerPot").textContent = "POT " + fmt(potOf(room)) + " chip";
+    $("inviteBtn").hidden = false;
+    $("myName").textContent = (mine ? mine.name : "Kamu") + (isHost() ? " · host" : "") + " · meja " + roomCode;
+    var myAv = $("myAvatar");
+    myAv.textContent = String(mine ? mine.name : "K").trim().charAt(0).toUpperCase() || "K";
+    myAv.style.background = avatarColor(mine ? mine.name : "Kamu");
+    $("mineZone").classList.toggle("turn", meta.phase === "playing" && meta.turn === pid);
+
+    var status = "";
+    if (meta.phase === "betting") {
+      var bettors = ps.filter(function (p) { return (Number(p.bet) || 0) > 0; }).length;
+      status = bettors < 2
+        ? "Pasang taruhan — butuh minimal 2 player bertaruh (" + bettors + " sudah)."
+        : "Taruhan masuk dari " + bettors + " player. " + (isHost() ? "Kamu bisa mulai bagi kartu." : "Menunggu host / semua pasang.");
+    } else if (meta.phase === "playing") {
+      var turnP = ps.filter(function (p) { return p.id === meta.turn; })[0];
+      status = meta.turn === pid ? "Giliran kamu — Hit atau Stand?" : "Giliran " + (turnP ? turnP.name : "…") + ". Kartu lawan tertutup.";
+    } else if (meta.phase === "done") {
+      status = "Showdown! Kartu semua terbuka.";
+    }
+    $("roomStatus").textContent = status;
+
+    var nOpp = renderSeats(ps, function (p) {
+      var cards = toArr(p.cards), revealed = meta.phase === "done", info = "";
+      if (p.status === "left") info = '<span class="badge bust">keluar</span>';
+      else if (meta.phase === "betting") info = (Number(p.bet) || 0) > 0 ? "sudah pasang" : "belum pasang";
+      else if (revealed && cards.length) {
+        var sc = score(cards);
+        info = sc > 21 ? '<span class="badge bust">bust ' + sc + "</span>"
+          : (Number(p.payout) || 0) > 0 ? '<span class="badge win">+' + fmt(p.payout) + "</span> nilai " + sc
+          : "nilai " + sc;
+      } else if (cards.length) {
+        info = (p.status === "stand" ? "stand" : p.status === "bust" ? '<span class="badge bust">bust</span>' : "");
+        if (meta.turn === p.id) info += ' <span class="badge turn">giliran</span>';
+      } else info = "menunggu ronde";
+      return {
+        cards: cards, faceDown: !revealed, bet: Number(p.bet) || 0, info: info,
+        host: meta.host === p.id,
+        turn: meta.turn === p.id && meta.phase === "playing",
+        winner: meta.phase === "done" && (Number(p.payout) || 0) > (Number(p.bet) || 0)
+      };
+    });
+    if (!nOpp) {
+      var note = document.createElement("div");
+      note.className = "center-pot";
+      note.style.cssText = "position:absolute;left:50%;top:62%;transform:translateX(-50%);white-space:normal;text-align:center;max-width:86%";
+      note.textContent = "Baru kamu di meja ini — undang teman pakai tombol Undang via WA, kode meja " + roomCode + ".";
+      $("opponents").appendChild(note);
+    }
+
+    var myCards = mine ? toArr(mine.cards) : [];
+    renderCards($("myCards"), myCards, false);
+    var ms = $("myScore");
+    if (myCards.length) {
+      var sc2 = score(myCards);
+      ms.hidden = false;
+      ms.textContent = "Nilai " + sc2 + (sc2 === 21 ? " · Blackjack!" : sc2 > 21 ? " · Bust" : "") + (mine && mine.bet ? " · taruhan " + fmt(mine.bet) : "");
+      ms.className = "score" + (sc2 > 21 ? " bust" : "");
+    } else ms.hidden = true;
+
+    var res = $("roomResult");
+    if (meta.phase === "done" && meta.result) { res.hidden = false; res.textContent = meta.result; }
+    else res.hidden = true;
+
+    renderRoomControls(ps, mine);
+    renderClaim();
+  }
+
+  function betChips(selected, onPick, balance) {
+    var wrap = document.createElement("div"); wrap.className = "bet-row";
+    [10, 25, 50, 100].forEach(function (v) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "bet-chip c" + v + (selected === v ? " sel" : "");
+      b.textContent = v; b.disabled = balance < v;
+      b.addEventListener("click", function () { onPick(v); });
+      wrap.appendChild(b);
+    });
+    var all = document.createElement("button");
+    all.type = "button"; all.className = "bet-chip call" + (selected === "all" ? " sel" : "");
+    all.textContent = "SEMUA"; all.disabled = balance <= 0;
+    all.addEventListener("click", function () { onPick("all"); });
+    wrap.appendChild(all);
+    return wrap;
+  }
+  function actionBtn(label, cls, fn, disabled) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn " + (cls || ""); b.textContent = label; b.disabled = !!disabled;
+    b.addEventListener("click", fn);
+    return b;
+  }
+
+  function renderRoomControls(ps, mine) {
+    var c = $("roomControls"); c.innerHTML = "";
+    var meta = room.meta, balance = me ? Number(me.balance) || 0 : 0;
+    if (!mine) return;
+
+    if (meta.phase === "betting") {
+      if ((Number(mine.bet) || 0) > 0) {
+        var row = document.createElement("div"); row.className = "action-row";
+        var bettors = ps.filter(function (p) { return (Number(p.bet) || 0) > 0; }).length;
+        if (isHost()) row.appendChild(actionBtn("Bagi Kartu (" + bettors + " bertaruh)", "btn-gold", startDeal, bettors < 2 || busy));
+        else row.appendChild(actionBtn("Taruhan " + fmt(mine.bet) + " terpasang — menunggu…", "", function () {}, true));
+        c.appendChild(row);
+      } else {
+        c.appendChild(betChips(selectedBet, function (v) { selectedBet = v; renderRoom(); }, balance));
+        var row2 = document.createElement("div"); row2.className = "action-row";
+        var amt = selectedBet === "all" ? balance : selectedBet;
+        row2.appendChild(actionBtn(balance <= 0 ? "Saldo habis — klaim +100 di atas" : "Pasang " + fmt(amt) + " chip", "btn-gold",
+          function () { placeBet(amt); }, busy || balance <= 0 || amt > balance));
+        c.appendChild(row2);
+      }
+    } else if (meta.phase === "playing") {
+      var row3 = document.createElement("div"); row3.className = "action-row";
+      if (meta.turn === pid) {
+        row3.appendChild(actionBtn("Hit ＋", "btn-green", function () { act("hit"); }, busy));
+        row3.appendChild(actionBtn("Stand ✋", "btn-red", function () { act("stand"); }, busy));
+      } else {
+        var expired = now() > (Number(meta.turnDeadline) || 0);
+        row3.appendChild(actionBtn(expired ? "Lewati giliran (AFK)" : "Menunggu giliran lawan…", expired ? "btn-gold" : "",
+          function () { act("skip"); }, busy || !expired));
+      }
+      c.appendChild(row3);
+    } else if (meta.phase === "done") {
+      var row4 = document.createElement("div"); row4.className = "action-row";
+      if (isHost()) row4.appendChild(actionBtn("Ronde Baru", "btn-gold", nextRound, busy));
+      else row4.appendChild(actionBtn("Menunggu host mulai ronde baru…", "", function () {}, true));
+      c.appendChild(row4);
+    }
+  }
+
+  function placeBet(amount) {
+    if (busy || !amount) return; busy = true; renderRoom();
+    deduct(amount).then(function () {
+      return transact("/rooms/" + roomCode, function (r) {
+        if (!r || r.meta.phase !== "betting") throw { msg: "Fase taruhan sudah lewat." };
+        var p = r.players[pid];
+        if (!p || (Number(p.bet) || 0) > 0) throw { msg: "Kamu sudah pasang taruhan ronde ini." };
+        p.bet = amount; p.status = "bet"; r.meta.updatedAt = now();
+        return r;
+      }).then(function (res) { room = res.data; renderRoom(); maybeAutoDeal(); });
+    }).catch(function (e) {
+      if (e && e.msg && e.msg.indexOf("Saldo") !== 0) credit(amount).catch(function () {});
+      toast(e && e.msg ? e.msg : "Gagal pasang taruhan.");
+      pollRoom();
+    }).then(function () { busy = false; renderRoom(); renderTop(); });
+  }
+
+  function dealMutation(r) {
+    var ps = roomPlayers(r).filter(function (p) { return (Number(p.bet) || 0) > 0 && p.status !== "left"; });
+    if (ps.length < 2) throw { msg: "Butuh minimal 2 player bertaruh." };
+    var deck = newDeck();
+    ps.forEach(function (p) { r.players[p.id].cards = [deck.pop(), deck.pop()]; r.players[p.id].status = "playing"; r.players[p.id].payout = 0; });
+    Object.keys(r.players).forEach(function (id) {
+      if ((Number(r.players[id].bet) || 0) <= 0) { r.players[id].cards = []; r.players[id].status = "waiting"; }
+    });
+    r.meta.deck = deck; r.meta.phase = "playing"; r.meta.result = ""; r.meta.credited = false;
+    r.meta.turn = null;
+    advanceTurn(r, null);
+    r.meta.updatedAt = now();
+    return r;
+  }
+  function startDeal() {
+    if (busy) return; busy = true;
+    transact("/rooms/" + roomCode, function (r) {
+      if (!r || r.meta.phase !== "betting") return undefined;
+      return dealMutation(r);
+    }).then(function (res) { if (res.data) { room = res.data; renderRoom(); } })
+      .catch(function (e) { toast(e && e.msg ? e.msg : "Gagal bagi kartu."); })
+      .then(function () { busy = false; renderRoom(); });
+  }
+  function maybeAutoDeal() {
+    if (!room || room.meta.phase !== "betting") return;
+    var ps = roomPlayers(room).filter(function (p) { return p.status !== "left"; });
+    var bettors = ps.filter(function (p) { return (Number(p.bet) || 0) > 0; });
+    if (bettors.length >= 2 && bettors.length === ps.length) startDeal();
+  }
+
+  /* giliran berikutnya / showdown — dipanggil di dalam mutasi transaksi */
+  function advanceTurn(r, afterId) {
+    var ps = roomPlayers(r).filter(function (p) {
+      return (Number(p.bet) || 0) > 0 && p.status === "playing" && score(toArr(p.cards)) < 21;
+    });
+    /* yang sudah 21 otomatis stand */
+    roomPlayers(r).forEach(function (p) {
+      if (p.status === "playing" && score(toArr(p.cards)) >= 21) {
+        r.players[p.id].status = score(toArr(p.cards)) > 21 ? "bust" : "stand";
+      }
+    });
+    ps = roomPlayers(r).filter(function (p) { return (Number(p.bet) || 0) > 0 && p.status === "playing"; });
+    if (!ps.length) { showdown(r); return; }
+    var order = roomPlayers(r).map(function (p) { return p.id; });
+    var startIdx = afterId ? order.indexOf(afterId) : -1;
+    for (var i = 1; i <= order.length; i++) {
+      var cand = order[(startIdx + i) % order.length];
+      if (ps.some(function (p) { return p.id === cand; })) {
+        r.meta.turn = cand; r.meta.turnDeadline = now() + TURN_MS; return;
+      }
+    }
+    r.meta.turn = ps[0].id; r.meta.turnDeadline = now() + TURN_MS;
+  }
+  function showdown(r) {
+    var ps = roomPlayers(r).filter(function (p) { return (Number(p.bet) || 0) > 0; });
+    var pot = ps.reduce(function (s, p) { return s + Number(p.bet); }, 0);
+    var alive = ps.filter(function (p) { return p.status !== "left" && score(toArr(p.cards)) <= 21; });
+    r.meta.phase = "done"; r.meta.turn = null; r.meta.credited = false; r.meta.updatedAt = now();
+    if (!alive.length) {
+      ps.forEach(function (p) { r.players[p.id].payout = p.status === "left" ? 0 : Number(p.bet); });
+      r.meta.result = "Semua bust! Taruhan kembali ke masing-masing player.";
+      return;
+    }
+    var best = Math.max.apply(null, alive.map(function (p) { return score(toArr(p.cards)); }));
+    var winners = alive.filter(function (p) { return score(toArr(p.cards)) === best; });
+    var share = Math.floor(pot / winners.length), rest = pot - share * winners.length;
+    ps.forEach(function (p) { r.players[p.id].payout = 0; });
+    winners.forEach(function (p, i) { r.players[p.id].payout = share + (i < rest ? 1 : 0); });
+    r.meta.result = winners.length === 1
+      ? winners[0].name + " menang dengan nilai " + best + " — ambil pot " + fmt(pot) + " chip!"
+      : "Seri di nilai " + best + ": " + winners.map(function (p) { return p.name; }).join(", ") + " bagi pot " + fmt(pot) + " chip rata.";
+  }
+  function maybeCredit() {
+    if (!room || room.meta.phase !== "done" || room.meta.credited) return;
+    var roundKey = roomCode + "_r" + room.meta.round;
+    var jobs = roomPlayers(room).filter(function (p) { return (Number(p.payout) || 0) > 0; })
+      .map(function (p) { return creditOther(p.id, Number(p.payout), roundKey); });
+    Promise.all(jobs).then(function () {
+      return patch("/rooms/" + roomCode + "/meta", { credited: true }).catch(function () {});
+    }).then(function () { loadMe(); });
+  }
+
+  function act(kind) {
+    if (busy) return; busy = true;
+    transact("/rooms/" + roomCode, function (r) {
+      if (!r || r.meta.phase !== "playing") return undefined;
+      var turnId = r.meta.turn;
+      if (kind === "skip") {
+        if (now() <= (Number(r.meta.turnDeadline) || 0)) return undefined;
+        if (r.players[turnId]) r.players[turnId].status = "stand";
+        advanceTurn(r, turnId);
+      } else {
+        if (turnId !== pid) return undefined;
+        var p = r.players[pid];
+        if (kind === "hit") {
+          var deck = toArr(r.meta.deck);
+          if (!deck.length) deck = newDeck();
+          p.cards = toArr(p.cards); p.cards.push(deck.pop()); r.meta.deck = deck;
+          var sc = score(p.cards);
+          if (sc > 21) { p.status = "bust"; advanceTurn(r, pid); }
+          else if (sc === 21) { p.status = "stand"; advanceTurn(r, pid); }
+          else r.meta.turnDeadline = now() + TURN_MS;
+        } else { p.status = "stand"; advanceTurn(r, pid); }
+      }
+      r.meta.updatedAt = now();
+      return r;
+    }).then(function (res) { if (res.data) { room = res.data; renderRoom(); maybeCredit(); } })
+      .catch(function () { toast("Aksi gagal, cek koneksi."); })
+      .then(function () { busy = false; renderRoom(); });
+  }
+
+  function nextRound() {
+    if (busy) return; busy = true;
+    transact("/rooms/" + roomCode, function (r) {
+      if (!r || r.meta.phase !== "done") return undefined;
+      /* buang player yang keluar ronde lalu */
+      Object.keys(r.players).forEach(function (id) { if (r.players[id].status === "left") delete r.players[id]; });
+      Object.keys(r.players).forEach(function (id) {
+        var p = r.players[id];
+        p.bet = 0; p.cards = []; p.payout = 0; p.status = "waiting";
+      });
+      r.meta.phase = "betting"; r.meta.round = (Number(r.meta.round) || 1) + 1;
+      r.meta.turn = null; r.meta.result = ""; r.meta.deck = []; r.meta.updatedAt = now();
+      return r;
+    }).then(function (res) { if (res.data) { room = res.data; renderRoom(); loadMe(); } })
+      .catch(function () { toast("Gagal mulai ronde baru."); })
+      .then(function () { busy = false; renderRoom(); });
+  }
+
+  $("leaveBtn").addEventListener("click", function () {
+    if (pokerSolo) { pokerSoloLeave(); return; }
+    if (isPokerGame(roomGame)) { pokerLeave(); return; }
+    if (!roomCode || busy) return; busy = true;
+    var code = roomCode, refund = 0, pendingPayout = 0, payoutKey = null;
+    if (room && room.meta.phase === "done" && mySeat() && (Number(mySeat().payout) || 0) > 0 && !room.meta.credited) {
+      pendingPayout = Number(mySeat().payout); payoutKey = code + "_r" + room.meta.round;
+    }
+    transact("/rooms/" + code, function (r) {
+      if (!r) return undefined;
+      var p = r.players && r.players[pid];
+      if (r.meta.phase === "playing" && p && (Number(p.bet) || 0) > 0) {
+        p.status = "left"; /* taruhan hangus ke pot */
+        if (r.meta.turn === pid) advanceTurn(r, pid);
+      } else {
+        if (p && (Number(p.bet) || 0) > 0 && r.meta.phase === "betting") refund = Number(p.bet);
+        if (r.players) delete r.players[pid];
+      }
+      var ids = r.players ? Object.keys(r.players).filter(function (id) { return r.players[id].status !== "left"; }) : [];
+      if (!ids.length && r.meta.phase !== "playing") return null; /* hapus meja kosong */
+      if (r.meta.host === pid && ids.length) r.meta.host = ids[0];
+      r.meta.updatedAt = now();
+      return r;
+    }).then(function () {
+      var jobs = [];
+      if (refund > 0) jobs.push(credit(refund).then(function () { toast("Taruhan " + fmt(refund) + " chip kembali ke saldo."); }));
+      if (pendingPayout > 0) jobs.push(credit(pendingPayout, payoutKey));
+      return Promise.all(jobs);
+    }).catch(function () { toast("Gagal keluar meja."); })
+      .then(function () { busy = false; exitToLobby(); });
+  });
+
+  /* ================= poker (Hold'em & Omaha) ================= */
+  var SB = 5, BB = 10, BUYIN = 500;
+  function rankVal(c) { var r = c.slice(0, -1); return r === "A" ? 14 : r === "K" ? 13 : r === "Q" ? 12 : r === "J" ? 11 : parseInt(r, 10); }
+  function combos(arr, k) {
+    if (k === 0) return [[]];
+    if (arr.length < k) return [];
+    var head = arr[0], rest = arr.slice(1);
+    return combos(rest, k - 1).map(function (c) { return [head].concat(c); }).concat(combos(rest, k));
+  }
+  var HAND_NAMES = ["High Card", "Pair", "Two Pair", "Three of a Kind", "Straight", "Flush", "Full House", "Four of a Kind", "Straight Flush"];
+  function eval5(cards) {
+    var ranks = cards.map(rankVal).sort(function (a, b) { return b - a; });
+    var flush = cards.every(function (c) { return c.slice(-1) === cards[0].slice(-1); });
+    var uniq = ranks.filter(function (v, i) { return ranks.indexOf(v) === i; });
+    var straightHigh = 0;
+    if (uniq.length === 5) {
+      if (uniq[0] - uniq[4] === 4) straightHigh = uniq[0];
+      else if (uniq.join(",") === "14,5,4,3,2") straightHigh = 5;
+    }
+    var counts = {};
+    ranks.forEach(function (r) { counts[r] = (counts[r] || 0) + 1; });
+    var groups = Object.keys(counts).map(function (r) { return { rank: +r, n: counts[r] }; })
+      .sort(function (a, b) { return b.n - a.n || b.rank - a.rank; });
+    var tie = groups.map(function (g) { return g.rank; }), cat, name;
+    if (straightHigh && flush) { cat = 8; tie = [straightHigh]; name = straightHigh === 14 ? "Royal Flush" : "Straight Flush"; }
+    else if (groups[0].n === 4) cat = 7;
+    else if (groups[0].n === 3 && groups[1].n === 2) cat = 6;
+    else if (flush) { cat = 5; tie = ranks; }
+    else if (straightHigh) { cat = 4; tie = [straightHigh]; }
+    else if (groups[0].n === 3) cat = 3;
+    else if (groups[0].n === 2 && groups[1].n === 2) cat = 2;
+    else if (groups[0].n === 2) cat = 1;
+    else { cat = 0; tie = ranks; }
+    return { cat: cat, tie: tie, name: name || HAND_NAMES[cat] };
+  }
+  function cmpEval(a, b) {
+    if (a.cat !== b.cat) return a.cat - b.cat;
+    for (var i = 0; i < Math.max(a.tie.length, b.tie.length); i++) {
+      var d = (a.tie[i] || 0) - (b.tie[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+  function evalHand(hole, community, game) {
+    var best = null;
+    function consider(cards) { var e = eval5(cards); if (!best || cmpEval(e, best) > 0) best = e; }
+    if (game === "omaha") {
+      combos(hole, 2).forEach(function (h) { combos(community, 3).forEach(function (c) { consider(h.concat(c)); }); });
+    } else {
+      combos(hole.concat(community), 5).forEach(consider);
+    }
+    return best;
+  }
+  function pokerPot(r) { return roomPlayers(r).reduce(function (s, p) { return s + (Number(p.totalBet) || 0); }, 0); }
+  function freshPokerPlayer(name, stack) {
+    return { name: name, stack: stack, bet: 0, totalBet: 0, cards: [], status: "waiting", acted: false,
+      joinedAt: now(), lastSeen: now(), payout: 0, cashKey: "cash_" + pid + "_" + now() + "_" + randCode(4, "abcdefghijklmnopqrstuvwxyz0123456789") };
+  }
+  function pokerBuyInAmount() {
+    var bal = me ? Number(me.balance) || 0 : 0;
+    if (bal < 20) throw { msg: "Saldo kurang dari 20 chip. Klaim gratis dulu bila saldo habis." };
+    return Math.min(BUYIN, bal);
+  }
+  function pokerCreate(code, game) {
+    var buyin = pokerBuyInAmount();
+    return deduct(buyin).then(function () {
+      return transact("/rooms/" + code, function (r) {
+        if (r) throw { msg: "Kode meja bentrok, coba lagi.", refund: buyin };
+        var players = {}; players[pid] = freshPokerPlayer(me.name, buyin);
+        return { meta: { code: code, host: pid, game: game, phase: "waiting", round: 0, turn: null, button: null,
+          deck: [], community: [], currentBet: 0, minRaise: BB, createdAt: now(), updatedAt: now(), turnDeadline: 0, result: "" }, players: players };
+      }, roomBase(game)).then(function (res) { enterRoom(code, res.data, game); });
+    }).catch(function (e) { if (e && e.refund) credit(e.refund).catch(function () {}); throw e; });
+  }
+  function pokerJoin(code, game) {
+    return get("/rooms/" + code, roomBase(game)).then(function (r) {
+      if (!r || !r.meta) throw { msg: "Meja " + GAMES[game].name + " " + code + " tidak ditemukan." };
+      if (r.players && r.players[pid] && r.players[pid].status !== "left") { enterRoom(code, r, game); return; }
+      var buyin = pokerBuyInAmount();
+      return deduct(buyin).then(function () {
+        return transact("/rooms/" + code, function (rr) {
+          if (!rr || !rr.meta) throw { msg: "Meja sudah ditutup.", refund: buyin };
+          rr.players = rr.players || {};
+          if (rr.players[pid] && rr.players[pid].status !== "left") throw { msg: "Kamu sudah duduk di meja ini.", refund: buyin };
+          var seated = Object.keys(rr.players).filter(function (id) { return rr.players[id].status !== "left"; });
+          if (seated.length >= MAX_PLAYERS) throw { msg: "Meja sudah penuh (5 player).", refund: buyin };
+          rr.players[pid] = freshPokerPlayer(me.name, buyin);
+          rr.meta.updatedAt = now();
+          return rr;
+        }, roomBase(game)).then(function (res) { enterRoom(code, res.data, game); });
+      }).catch(function (e) { if (e && e.refund) credit(e.refund).catch(function () {}); throw e; });
+    });
+  }
+  function pokerOrder(r) { return roomPlayers(r).map(function (p) { return p.id; }); }
+  function pokerNextId(r, fromId, filter) {
+    var order = pokerOrder(r), start = order.indexOf(fromId);
+    for (var i = 1; i <= order.length; i++) {
+      var id = order[(start + i) % order.length];
+      if (filter(r.players[id], id)) return id;
+    }
+    return null;
+  }
+  function pokerAlive(r) {
+    return roomPlayers(r).filter(function (p) { return (p.status === "playing" || p.status === "allin") && toArr(p.cards).length; });
+  }
+  function pokerMoveChips(r, id, amount) {
+    var p = r.players[id];
+    amount = Math.min(amount, Number(p.stack) || 0);
+    p.stack -= amount; p.bet = (Number(p.bet) || 0) + amount; p.totalBet = (Number(p.totalBet) || 0) + amount;
+    if (p.stack <= 0) { p.stack = 0; p.status = "allin"; }
+    return amount;
+  }
+  function pokerAwardUncontested(r) {
+    var alive = pokerAlive(r), pot = pokerPot(r);
+    if (alive.length !== 1) return false;
+    var w = r.players[alive[0].id];
+    w.payout = pot; w.stack = (Number(w.stack) || 0) + pot;
+    r.meta.phase = "showdown"; r.meta.turn = null; r.meta.updatedAt = now();
+    r.meta.result = alive[0].name + " menang pot " + fmt(pot) + " chip — semua lawan fold.";
+    return true;
+  }
+  function pokerShowdown(r, game) {
+    var alive = pokerAlive(r), community = toArr(r.meta.community);
+    var evals = {};
+    alive.forEach(function (p) { evals[p.id] = evalHand(toArr(p.cards), community, game); r.players[p.id].handName = evals[p.id].name; });
+    var contributors = roomPlayers(r).filter(function (p) { return (Number(p.totalBet) || 0) > 0; });
+    var thresholds = contributors.map(function (p) { return Number(p.totalBet); })
+      .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+    var prev = 0, winnerNames = [];
+    contributors.forEach(function (p) { r.players[p.id].payout = 0; });
+    thresholds.forEach(function (th) {
+      var layer = contributors.reduce(function (s, p) { return s + Math.min(Number(p.totalBet), th) - Math.min(Number(p.totalBet), prev); }, 0);
+      var eligible = alive.filter(function (p) { return (Number(p.totalBet) || 0) >= th; });
+      if (!eligible.length) eligible = alive;
+      var best = eligible.map(function (p) { return evals[p.id]; }).sort(cmpEval).pop();
+      var winners = eligible.filter(function (p) { return cmpEval(evals[p.id], best) === 0; });
+      var share = Math.floor(layer / winners.length), rest = layer - share * winners.length;
+      winners.forEach(function (p, i) {
+        var pay = share + (i < rest ? 1 : 0);
+        r.players[p.id].payout += pay;
+        r.players[p.id].stack = (Number(r.players[p.id].stack) || 0) + pay;
+        if (winnerNames.indexOf(p.name + " (" + evals[p.id].name + ")") < 0) winnerNames.push(p.name + " (" + evals[p.id].name + ")");
+      });
+      prev = th;
+    });
+    r.meta.phase = "showdown"; r.meta.turn = null; r.meta.updatedAt = now();
+    r.meta.result = "Showdown — " + winnerNames.join(", ") + " menang pot " + fmt(pokerPot(r)) + " chip.";
+  }
+  function pokerAdvance(r, game) {
+    if (pokerAwardUncontested(r)) return;
+    var actors = roomPlayers(r).filter(function (p) { return p.status === "playing" && (Number(p.stack) || 0) > 0; });
+    var done = actors.length === 0 || actors.every(function (p) { return p.acted && (Number(p.bet) || 0) === r.meta.currentBet; });
+    if (!done) {
+      var next = pokerNextId(r, r.meta.turn, function (p) {
+        return p.status === "playing" && (Number(p.stack) || 0) > 0 && (!p.acted || (Number(p.bet) || 0) < r.meta.currentBet);
+      });
+      r.meta.turn = next; r.meta.turnDeadline = now() + TURN_MS; r.meta.updatedAt = now();
+      return;
+    }
+    /* ronde taruhan selesai: street berikutnya / showdown */
+    roomPlayers(r).forEach(function (p) { r.players[p.id].bet = 0; r.players[p.id].acted = false; });
+    r.meta.currentBet = 0; r.meta.minRaise = BB;
+    var deck = toArr(r.meta.deck), community = toArr(r.meta.community);
+    if (r.meta.phase === "preflop") { community = community.concat([deck.pop(), deck.pop(), deck.pop()]); r.meta.phase = "flop"; }
+    else if (r.meta.phase === "flop") { community.push(deck.pop()); r.meta.phase = "turn"; }
+    else if (r.meta.phase === "turn") { community.push(deck.pop()); r.meta.phase = "river"; }
+    else { r.meta.community = community; r.meta.deck = deck; pokerShowdown(r, game); return; }
+    r.meta.community = community; r.meta.deck = deck; r.meta.updatedAt = now();
+    var canAct = roomPlayers(r).filter(function (p) { return p.status === "playing" && (Number(p.stack) || 0) > 0; });
+    if (canAct.length <= 1) { pokerAdvance(r, game); return; } /* all-in: buka kartu berikutnya */
+    r.meta.turn = pokerNextId(r, r.meta.button, function (p) { return p.status === "playing" && (Number(p.stack) || 0) > 0; });
+    r.meta.turnDeadline = now() + TURN_MS;
+  }
+  function pokerStartHand(r, game) {
+    Object.keys(r.players || {}).forEach(function (id) { if (r.players[id].status === "left") delete r.players[id]; });
+    var eligible = roomPlayers(r).filter(function (p) { return (Number(p.stack) || 0) > 0; });
+    if (eligible.length < 2) throw { msg: "Butuh minimal 2 player dengan chip di meja. Buy-in dulu bila stack habis." };
+    var deck = newDeck(), hole = GAMES[game].hole;
+    roomPlayers(r).forEach(function (p) {
+      var rp = r.players[p.id];
+      rp.bet = 0; rp.totalBet = 0; rp.payout = 0; rp.acted = false; rp.handName = "";
+      if ((Number(rp.stack) || 0) > 0) { rp.cards = []; for (var i = 0; i < hole; i++) rp.cards.push(deck.pop()); rp.status = "playing"; }
+      else { rp.cards = []; rp.status = "waiting"; }
+    });
+    var order = eligible.map(function (p) { return p.id; });
+    var btnIdx = order.indexOf(r.meta.button);
+    var button = order[(btnIdx + 1) % order.length];
+    r.meta.button = button;
+    var sbId = order.length === 2 ? button : order[(order.indexOf(button) + 1) % order.length];
+    var bbId = order[(order.indexOf(sbId) + 1) % order.length];
+    pokerMoveChips(r, sbId, SB);
+    pokerMoveChips(r, bbId, BB);
+    r.meta.deck = deck; r.meta.community = []; r.meta.phase = "preflop";
+    r.meta.round = (Number(r.meta.round) || 0) + 1;
+    r.meta.currentBet = Math.max(Number(r.players[sbId].bet) || 0, Number(r.players[bbId].bet) || 0);
+    r.meta.minRaise = BB; r.meta.result = ""; r.meta.updatedAt = now();
+    var first = order.length === 2 ? sbId : order[(order.indexOf(bbId) + 1) % order.length];
+    if (r.players[first].status !== "playing" || (Number(r.players[first].stack) || 0) <= 0) {
+      first = pokerNextId(r, bbId, function (p) { return p.status === "playing" && (Number(p.stack) || 0) > 0; });
+    }
+    r.meta.turn = first; r.meta.turnDeadline = now() + TURN_MS;
+    if (!first) pokerAdvance(r, game);
+    return r;
+  }
+  function pokerAct(r, game, actorId, action, raiseTo) {
+    var streets = ["preflop", "flop", "turn", "river"];
+    if (streets.indexOf(r.meta.phase) < 0 || r.meta.turn !== actorId) return r;
+    var p = r.players[actorId];
+    if (!p || p.status !== "playing") return r;
+    var toCall = Math.max(0, r.meta.currentBet - (Number(p.bet) || 0));
+    if (action === "fold") { p.status = "folded"; }
+    else if (action === "check") { if (toCall > 0) return r; p.acted = true; }
+    else if (action === "call") { pokerMoveChips(r, actorId, toCall); p.acted = true; }
+    else if (action === "raise" || action === "allin") {
+      var maxTo = (Number(p.bet) || 0) + (Number(p.stack) || 0);
+      var target = action === "allin" ? maxTo : Math.min(raiseTo || 0, maxTo);
+      if (target <= (Number(p.bet) || 0)) return r;
+      if (target > r.meta.currentBet) {
+        var inc = target - r.meta.currentBet;
+        if (inc < r.meta.minRaise && target < maxTo) return r;
+        var othersCanRespond = roomPlayers(r).some(function (q) { return q.id !== actorId && q.status === "playing" && (Number(q.stack) || 0) > 0; });
+        if (!othersCanRespond && target > r.meta.currentBet) target = Math.max(r.meta.currentBet, Number(p.bet) || 0);
+        if (target > r.meta.currentBet) {
+          if (inc >= r.meta.minRaise) r.meta.minRaise = inc;
+          r.meta.currentBet = target;
+          roomPlayers(r).forEach(function (q) { if (q.id !== actorId && q.status === "playing") r.players[q.id].acted = false; });
+        }
+      }
+      pokerMoveChips(r, actorId, target - (Number(p.bet) || 0));
+      p.acted = true;
+    } else return r;
+    r.meta.updatedAt = now();
+    pokerAdvance(r, game);
+    return r;
+  }
+  function pokerState() { return pokerSolo || room; }
+  function pokerDo(action, raiseTo) {
+    if (busy) return; busy = true;
+    if (pokerSolo) {
+      pokerAct(pokerSolo, roomGame, pid, action, raiseTo);
+      busy = false; renderRoom(); pokerMaybeBot();
+      return;
+    }
+    transact("/rooms/" + roomCode, function (r) {
+      if (!r) return undefined;
+      return pokerAct(r, roomGame, action === "skip" ? r.meta.turn : pid, action === "skip" ? pokerSkipAction(r) : action, raiseTo);
+    }, roomBase(roomGame)).then(function (res) { if (res.data) { room = res.data; renderRoom(); } })
+      .catch(function () { toast("Aksi gagal, cek koneksi."); })
+      .then(function () { busy = false; renderRoom(); });
+  }
+  function pokerSkipAction(r) {
+    var p = r.players[r.meta.turn];
+    return p && (Number(p.bet) || 0) >= r.meta.currentBet ? "check" : "fold";
+  }
+  function pokerStart() {
+    if (busy) return; busy = true;
+    if (pokerSolo) {
+      try {
+        if ((Number(pokerSolo.players.bot.stack) || 0) <= 0) pokerSolo.players.bot.stack = BUYIN;
+        pokerStartHand(pokerSolo, roomGame);
+      } catch (e) { toast(e.msg || "Tidak bisa mulai hand."); }
+      busy = false; renderRoom(); pokerMaybeBot();
+      return;
+    }
+    transact("/rooms/" + roomCode, function (r) {
+      if (!r || (r.meta.phase !== "waiting" && r.meta.phase !== "showdown")) return undefined;
+      return pokerStartHand(r, roomGame);
+    }, roomBase(roomGame)).then(function (res) { if (res.data) { room = res.data; renderRoom(); } })
+      .catch(function (e) { toast(e && e.msg ? e.msg : "Gagal mulai hand."); })
+      .then(function () { busy = false; renderRoom(); });
+  }
+  function pokerBuyIn() {
+    if (busy) return; busy = true;
+    var amount;
+    try { amount = pokerBuyInAmount(); } catch (e) { busy = false; toast(e.msg); return; }
+    deduct(amount).then(function () {
+      if (pokerSolo) {
+        pokerSolo.players[pid].stack = (Number(pokerSolo.players[pid].stack) || 0) + amount;
+        toast("Buy-in " + fmt(amount) + " chip masuk ke meja.");
+        return;
+      }
+      return transact("/rooms/" + roomCode, function (r) {
+        if (!r || !r.players[pid]) throw { msg: "Kursi tidak ditemukan.", refund: amount };
+        r.players[pid].stack = (Number(r.players[pid].stack) || 0) + amount;
+        if (r.players[pid].status === "waiting" && (r.meta.phase === "waiting" || r.meta.phase === "showdown")) r.players[pid].status = "waiting";
+        r.meta.updatedAt = now();
+        return r;
+      }, roomBase(roomGame)).then(function (res) { room = res.data; toast("Buy-in " + fmt(amount) + " chip masuk ke meja."); });
+    }).catch(function (e) {
+      if (e && e.refund) credit(e.refund).catch(function () {});
+      toast(e && e.msg ? e.msg : "Buy-in gagal.");
+    }).then(function () { busy = false; renderRoom(); renderTop(); });
+  }
+  function pokerLeave() {
+    if (!roomCode || busy) return; busy = true;
+    var code = roomCode, game = roomGame, cash = 0, cashKey = null;
+    transact("/rooms/" + code, function (r) {
+      if (!r) return undefined;
+      var p = r.players && r.players[pid];
+      if (p) {
+        cash = Number(p.stack) || 0; cashKey = p.cashKey;
+        var inHand = ["preflop", "flop", "turn", "river"].indexOf(r.meta.phase) >= 0 && (p.status === "playing" || p.status === "allin");
+        p.stack = 0;
+        if (inHand) {
+          p.status = "left"; /* chip di pot tetap, sisa stack cash out */
+          if (r.meta.turn === pid) pokerAdvance(r, game);
+          else if (!pokerAwardUncontested(r)) { /* hand lanjut tanpa dia */ }
+        } else {
+          delete r.players[pid];
+        }
+      }
+      var ids = r.players ? Object.keys(r.players).filter(function (id) { return r.players[id].status !== "left"; }) : [];
+      if (!ids.length && r.meta.phase !== "preflop" && r.meta.phase !== "flop" && r.meta.phase !== "turn" && r.meta.phase !== "river") return null;
+      if (r.meta.host === pid && ids.length) r.meta.host = ids[0];
+      r.meta.updatedAt = now();
+      return r;
+    }, roomBase(game)).then(function () {
+      if (cash > 0) return credit(cash, cashKey).then(function () { toast("Cash out " + fmt(cash) + " chip kembali ke saldo."); });
+    }).catch(function () { toast("Gagal keluar meja."); })
+      .then(function () { busy = false; exitToLobby(); });
+  }
+  function pokerSoloStart(game) {
+    var buyin = pokerBuyInAmount();
+    return deduct(buyin).then(function () {
+      roomGame = game; roomCode = null; room = null;
+      var players = {};
+      players[pid] = freshPokerPlayer(me.name, buyin);
+      players.bot = freshPokerPlayer("Komputer", BUYIN);
+      players.bot.joinedAt = now() + 1;
+      pokerSolo = { meta: { code: "SOLO", host: pid, game: game, phase: "waiting", round: 0, turn: null, button: null,
+        deck: [], community: [], currentBet: 0, minRaise: BB, createdAt: now(), updatedAt: now(), turnDeadline: 0, result: "" }, players: players };
+      show("viewRoom"); renderRoom();
+      toast("Meja " + GAMES[game].name + " solo — buy-in " + fmt(buyin) + " chip. Mulai hand!");
+    });
+  }
+  function pokerSoloLeave() {
+    if (busy || !pokerSolo) return; busy = true;
+    var mine = pokerSolo.players[pid];
+    var cash = Number(mine.stack) || 0, cashKey = mine.cashKey;
+    pokerSolo = null;
+    var done = function () { busy = false; exitToLobby(); };
+    if (cash > 0) credit(cash, cashKey).then(function () { toast("Cash out " + fmt(cash) + " chip kembali ke saldo."); }).catch(function () {}).then(done);
+    else done();
+  }
+  function pokerStrength(p, community) {
+    var hole = toArr(p.cards), ranks = hole.map(rankVal).sort(function (a, b) { return b - a; });
+    var pair = ranks.some(function (r, i) { return ranks.indexOf(r) !== i; });
+    var s = 0.22 + (ranks[0] - 2) / 12 * 0.34 + (pair ? 0.30 : 0);
+    var all = hole.concat(community);
+    if (all.length >= 5) {
+      var best = combos(all, 5).map(eval5).sort(cmpEval).pop();
+      s = Math.max(s, 0.30 + best.cat * 0.11);
+    }
+    return Math.min(0.98, s);
+  }
+  function pokerMaybeBot() {
+    if (!pokerSolo || pokerSolo.meta.turn !== "bot") return;
+    if (["preflop", "flop", "turn", "river"].indexOf(pokerSolo.meta.phase) < 0) return;
+    setTimeout(function () {
+      if (!pokerSolo || pokerSolo.meta.turn !== "bot") return;
+      var r = pokerSolo, bot = r.players.bot, community = toArr(r.meta.community);
+      var toCall = Math.max(0, r.meta.currentBet - (Number(bot.bet) || 0));
+      var pot = pokerPot(r), strength = pokerStrength(bot, community) + (Math.random() - 0.5) * 0.12;
+      var action = "check", raiseTo = 0;
+      var canRaise = (Number(bot.stack) || 0) > toCall && r.players[pid].status === "playing";
+      if (toCall === 0) {
+        if (canRaise && strength > 0.78) { action = "raise"; raiseTo = r.meta.currentBet + Math.max(r.meta.minRaise, Math.round(pot / 2 / 5) * 5); }
+      } else if (strength > 0.86 && canRaise) {
+        action = "raise"; raiseTo = r.meta.currentBet + Math.max(r.meta.minRaise, Math.round(pot / 2 / 5) * 5);
+      } else if (strength > toCall / (pot + toCall) + 0.08 || (toCall <= BB && strength > 0.38)) {
+        action = "call";
+      } else action = "fold";
+      pokerAct(r, roomGame, "bot", action, raiseTo);
+      renderRoom(); pokerMaybeBot();
+    }, 800);
+  }
+  var STAGE_NAMES = { waiting: "Menunggu hand dimulai", preflop: "Preflop", flop: "Flop", turn: "Turn", river: "River", showdown: "Showdown" };
+  function renderPokerRoom() {
+    var state = pokerState();
+    if (!state || !state.meta) return;
+    var meta = state.meta, ps = roomPlayers(state);
+    var mine = ps.filter(function (p) { return p.id === pid; })[0];
+    var pot = pokerPot(state), community = toArr(meta.community);
+    var inHand = ["preflop", "flop", "turn", "river"].indexOf(meta.phase) >= 0;
+    $("potVal").textContent = fmt(pot);
+    $("tablePrint").textContent = GAMES[roomGame].print;
+    $("inviteBtn").hidden = !!pokerSolo;
+    var comm = $("communityCards"); comm.innerHTML = "";
+    for (var i = 0; i < 5; i++) comm.appendChild(cardEl(community[i] || null, !community[i]));
+    $("centerPot").textContent = STAGE_NAMES[meta.phase] + " · POT " + fmt(pot) + " · blind " + SB + "/" + BB;
+    $("myName").textContent = (mine ? mine.name : "Kamu") + (meta.host === pid ? " · host" : "") +
+      (pokerSolo ? " · solo vs komputer" : " · meja " + roomCode) + (meta.button === pid ? " · dealer" : "");
+    var myAv = $("myAvatar");
+    myAv.textContent = String(mine ? mine.name : "K").trim().charAt(0).toUpperCase() || "K";
+    myAv.style.background = avatarColor(mine ? mine.name : "Kamu");
+    $("mineZone").classList.toggle("turn", inHand && meta.turn === pid);
+
+    var turnP = ps.filter(function (p) { return p.id === meta.turn; })[0];
+    var myToCall = mine ? Math.max(0, meta.currentBet - (Number(mine.bet) || 0)) : 0;
+    var status;
+    if (meta.phase === "waiting") status = ps.length < 2 ? "Baru kamu di meja — undang teman, kode meja " + roomCode + "." : "Siap main. " + (meta.host === pid ? "Mulai hand pertama!" : "Menunggu host mulai hand.");
+    else if (meta.phase === "showdown") status = "Hand selesai — kartu terbuka.";
+    else if (meta.turn === pid) status = STAGE_NAMES[meta.phase] + " — giliran kamu" + (myToCall > 0 ? ", call " + fmt(myToCall) + " untuk lanjut." : ", check atau raise.");
+    else status = STAGE_NAMES[meta.phase] + " — giliran " + (turnP ? turnP.name : "…") + ". Kartu lawan tertutup.";
+    $("roomStatus").textContent = status;
+
+    renderSeats(ps, function (p) {
+      var revealed = meta.phase === "showdown" && p.status !== "folded" && p.status !== "left";
+      var info = "stack " + fmt(p.stack);
+      if (p.status === "folded") info += ' · <span class="badge bust">fold</span>';
+      else if (p.status === "allin") info += ' · <span class="badge turn">all-in</span>';
+      else if (p.status === "left") info += ' · <span class="badge bust">keluar</span>';
+      else if (p.status === "waiting" && inHand) info += " · menunggu hand";
+      if (meta.button === p.id) info += " · dealer";
+      if (revealed && p.handName) info += "<br>" + p.handName;
+      if (meta.phase === "showdown" && (Number(p.payout) || 0) > 0) info += ' <span class="badge win">+' + fmt(p.payout) + "</span>";
+      if (inHand && meta.turn === p.id) info += ' <span class="badge turn">giliran</span>';
+      return {
+        cards: toArr(p.cards), faceDown: !revealed, bet: Number(p.bet) || 0, info: info,
+        host: meta.host === p.id, folded: p.status === "folded" || p.status === "left",
+        turn: inHand && meta.turn === p.id,
+        winner: meta.phase === "showdown" && (Number(p.payout) || 0) > (Number(p.totalBet) || 0)
+      };
+    });
+
+    renderCards($("myCards"), mine ? toArr(mine.cards) : [], false);
+    var ms = $("myScore");
+    ms.hidden = false;
+    ms.className = "score";
+    ms.textContent = "Stack " + fmt(mine ? mine.stack : 0) +
+      (mine && mine.bet ? " · taruhan " + fmt(mine.bet) : "") +
+      (meta.phase === "showdown" && mine && mine.handName ? " · " + mine.handName : "") +
+      (mine && mine.status === "folded" ? " · fold" : mine && mine.status === "allin" ? " · all-in" : "");
+
+    var res = $("roomResult");
+    if (meta.phase === "showdown" && meta.result) { res.hidden = false; res.textContent = meta.result; }
+    else res.hidden = true;
+
+    renderPokerControls(state, ps, mine);
+    renderClaim();
+  }
+  function renderPokerControls(state, ps, mine) {
+    var c = $("roomControls"); c.innerHTML = "";
+    var meta = state.meta;
+    if (!mine) return;
+    if (meta.phase === "waiting" || meta.phase === "showdown") {
+      var row = document.createElement("div"); row.className = "action-row";
+      var eligible = ps.filter(function (p) { return (Number(p.stack) || 0) > 0 && p.status !== "left"; }).length;
+      if (meta.host === pid) {
+        row.appendChild(actionBtn(meta.phase === "waiting" ? "Mulai Hand (blind " + SB + "/" + BB + ")" : "Hand Berikutnya", "btn-gold", pokerStart, busy || eligible < 2));
+      } else {
+        row.appendChild(actionBtn("Menunggu host mulai hand…", "", function () {}, true));
+      }
+      if ((Number(mine.stack) || 0) <= 0) row.appendChild(actionBtn("Buy-in lagi", "btn-green", pokerBuyIn, busy));
+      c.appendChild(row);
+      return;
+    }
+    if (meta.turn === pid && mine.status === "playing") {
+      var toCall = Math.max(0, meta.currentBet - (Number(mine.bet) || 0));
+      var row1 = document.createElement("div"); row1.className = "action-row";
+      row1.appendChild(actionBtn("Fold", "btn-red", function () { pokerDo("fold"); }, busy));
+      if (toCall === 0) row1.appendChild(actionBtn("Check", "btn-green", function () { pokerDo("check"); }, busy));
+      else row1.appendChild(actionBtn("Call " + fmt(Math.min(toCall, Number(mine.stack) || 0)), "btn-green", function () { pokerDo("call"); }, busy));
+      row1.appendChild(actionBtn("All-in " + fmt(mine.stack), "btn-gold", function () { pokerDo("allin"); }, busy || (Number(mine.stack) || 0) <= 0));
+      c.appendChild(row1);
+      var maxTo = (Number(mine.bet) || 0) + (Number(mine.stack) || 0);
+      var othersCanRespond = ps.some(function (q) { return q.id !== pid && q.status === "playing" && (Number(q.stack) || 0) > 0; });
+      if (othersCanRespond && maxTo > meta.currentBet) {
+        var targets = [meta.currentBet + meta.minRaise, meta.currentBet + meta.minRaise + 50, meta.currentBet + meta.minRaise + 100]
+          .filter(function (t, i, a) { return t < maxTo && a.indexOf(t) === i; });
+        if (targets.length) {
+          var row2 = document.createElement("div"); row2.className = "raise-row";
+          targets.forEach(function (t) {
+            row2.appendChild(actionBtn("Raise ke " + fmt(t), "", function () { pokerDo("raise", t); }, busy));
+          });
+          c.appendChild(row2);
+        }
+      }
+    } else {
+      var row3 = document.createElement("div"); row3.className = "action-row";
+      var expired = !pokerSolo && now() > (Number(meta.turnDeadline) || 0);
+      row3.appendChild(actionBtn(expired ? "Lewati giliran (AFK)" : "Menunggu giliran lawan…", expired ? "btn-gold" : "",
+        function () { pokerDo("skip"); }, busy || !expired));
+      c.appendChild(row3);
+    }
+  }
+
+  /* ================= solo vs dealer ================= */
+  var solo = { phase: "betting", bet: 0, mine: [], dealer: [], deck: [] };
+  $("soloBtn").addEventListener("click", function () {
+    var game = selectedGame;
+    requireName().then(function () {
+      if (isPokerGame(game)) return pokerSoloStart(game);
+      show("viewSolo"); renderSolo();
+    }).catch(function (e) { if (!e || !e.silent) toast(e && e.msg ? e.msg : "Gagal memuat saldo, cek koneksi."); });
+  });
+  $("soloBackBtn").addEventListener("click", function () {
+    if (solo.phase === "playing") { toast("Selesaikan ronde ini dulu ya."); return; }
+    show("viewLobby"); selectGame(selectedGame);
+  });
+  function renderSolo() {
+    var balance = me ? Number(me.balance) || 0 : 0;
+    $("soloBetVal").textContent = fmt(solo.bet);
+    var hideHole = solo.phase === "playing";
+    renderCards($("dealerCards"), solo.dealer, false);
+    if (hideHole && solo.dealer.length === 2) {
+      var dc = $("dealerCards"); dc.innerHTML = "";
+      dc.appendChild(cardEl(solo.dealer[0], false)); dc.appendChild(cardEl(null, true));
+    }
+    $("dealerScore").textContent = solo.dealer.length
+      ? (hideHole ? "kartu kedua tertutup" : "nilai " + score(solo.dealer)) : "";
+    renderCards($("soloCards"), solo.mine, false);
+    var ms = $("soloScore");
+    if (solo.mine.length) {
+      var sc = score(solo.mine);
+      ms.hidden = false; ms.textContent = "Nilai " + sc + (sc === 21 ? " · Blackjack!" : sc > 21 ? " · Bust" : "");
+      ms.className = "score" + (sc > 21 ? " bust" : "");
+    } else ms.hidden = true;
+
+    var c = $("soloControls"); c.innerHTML = "";
+    if (solo.phase === "betting" || solo.phase === "done") {
+      c.appendChild(betChips(soloSelectedBet, function (v) { soloSelectedBet = v; renderSolo(); }, balance));
+      var amt = soloSelectedBet === "all" ? balance : soloSelectedBet;
+      var row = document.createElement("div"); row.className = "action-row";
+      row.appendChild(actionBtn(balance <= 0 ? "Saldo habis — klaim +100 di atas" : "Bagi Kartu · taruhan " + fmt(amt), "btn-gold",
+        function () { soloDeal(amt); }, busy || balance <= 0 || amt > balance));
+      c.appendChild(row);
+    } else {
+      var row2 = document.createElement("div"); row2.className = "action-row";
+      row2.appendChild(actionBtn("Hit ＋", "btn-green", soloHit, busy));
+      row2.appendChild(actionBtn("Stand ✋", "btn-red", soloStand, busy));
+      c.appendChild(row2);
+    }
+    renderClaim();
+  }
+  function soloDeal(amount) {
+    if (busy || !amount) return; busy = true;
+    deduct(amount).then(function () {
+      solo.deck = newDeck(); solo.bet = amount;
+      solo.mine = [solo.deck.pop(), solo.deck.pop()];
+      solo.dealer = [solo.deck.pop(), solo.deck.pop()];
+      solo.phase = "playing";
+      $("soloResult").hidden = true;
+      $("soloStatus").textContent = "Hit atau Stand?";
+      if (score(solo.mine) === 21) return soloSettle();
+    }).catch(function (e) { toast(e && e.msg ? e.msg : "Gagal mulai ronde solo."); })
+      .then(function () { busy = false; renderSolo(); renderTop(); });
+  }
+  function soloHit() {
+    solo.mine.push(solo.deck.pop());
+    if (score(solo.mine) >= 21) soloSettle(); else renderSolo();
+  }
+  function soloStand() { soloSettle(); }
+  function soloSettle() {
+    if (solo.phase !== "playing") return;
+    solo.phase = "done";
+    var my = score(solo.mine), payout = 0, text = "";
+    if (my > 21) { text = "Bust " + my + " — taruhan " + fmt(solo.bet) + " hangus."; }
+    else {
+      while (score(solo.dealer) < 17) solo.dealer.push(solo.deck.pop());
+      var d = score(solo.dealer), myBJ = my === 21 && solo.mine.length === 2, dBJ = d === 21 && solo.dealer.length === 2;
+      if (myBJ && !dBJ) { payout = solo.bet + Math.floor(solo.bet * 1.5); text = "Blackjack! Kamu terima " + fmt(payout) + " chip (dibayar 3:2)."; }
+      else if (d > 21 || my > d) { payout = solo.bet * 2; text = "Menang " + my + " lawan " + d + " — terima " + fmt(payout) + " chip."; }
+      else if (my === d) { payout = solo.bet; text = "Seri " + my + " — taruhan kembali."; }
+      else text = "Kalah " + my + " lawan " + d + " — taruhan " + fmt(solo.bet) + " hangus.";
+    }
+    var bet = solo.bet; solo.bet = 0;
+    $("soloStatus").textContent = "Ronde selesai.";
+    var res = $("soloResult"); res.hidden = false; res.textContent = text;
+    renderSolo();
+    if (payout > 0) credit(payout).then(renderSolo).catch(function () { toast("Gagal mengkredit kemenangan, cek koneksi."); });
+    void bet;
+  }
+
+  /* ================= meja bandar: baccarat, roulette, sic bo, dragon tiger, poker 3 kartu, qiuqiu ================= */
+  var PIP_POS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function pipGrid(n, cls) {
+    var g = document.createElement("div"); g.className = cls;
+    for (var i = 0; i < 9; i++) {
+      var dot = document.createElement("i");
+      if (PIP_POS[n].indexOf(i) >= 0) dot.className = "on";
+      g.appendChild(dot);
+    }
+    return g;
+  }
+  function dieEl(n) { var d = pipGrid(n, "die" + (n === 1 || n === 4 ? " red" : "")); return d; }
+  function dominoEl(a, b) {
+    var d = document.createElement("div"); d.className = "domino";
+    d.appendChild(pipGrid(a, "half")); d.appendChild(pipGrid(b, "half"));
+    d.title = a + "|" + b;
+    return d;
+  }
+  var BANDAR_OPTS = {
+    baccarat: [
+      { id: "player", label: "Player", pay: "1 : 1" },
+      { id: "banker", label: "Banker", pay: "0,95 : 1" },
+      { id: "tie", label: "Tie", pay: "8 : 1" }
+    ],
+    roulette: [
+      { id: "red", label: "Merah", pay: "1 : 1", cls: "opt-red" },
+      { id: "black", label: "Hitam", pay: "1 : 1", cls: "opt-black" },
+      { id: "odd", label: "Ganjil", pay: "1 : 1" },
+      { id: "even", label: "Genap", pay: "1 : 1" },
+      { id: "big", label: "Besar 19–36", pay: "1 : 1" },
+      { id: "small", label: "Kecil 1–18", pay: "1 : 1" },
+      { id: "number", label: "Angka Tunggal", pay: "35 : 1" }
+    ],
+    sicbo: [
+      { id: "big", label: "Besar 11–17", pay: "1 : 1" },
+      { id: "small", label: "Kecil 4–10", pay: "1 : 1" },
+      { id: "total", label: "Total Spesifik", pay: "6:1 – 50:1" },
+      { id: "face", label: "Angka Muncul", pay: "1:1 / 2:1 / 3:1" }
+    ],
+    dragon: [
+      { id: "dragon", label: "🐲 Dragon", pay: "1 : 1" },
+      { id: "tiger", label: "🐯 Tiger", pay: "1 : 1" },
+      { id: "tie", label: "Tie", pay: "8 : 1" }
+    ]
+  };
+  var bandar = { game: null, bet: 25, opt: null, num: 17, phase: "betting", activeBet: 0,
+    centerCards: [], mineCards: [], centerLabel: "", scoreText: "", status: "", result: "",
+    dice: [], domCenter: [], domMine: [], wheelNum: null, wheelDeg: 0, ante: 0, tcpDealer: [], tcpMine: [] };
+  $("bandarPlayBtn").addEventListener("click", function () {
+    var game = selectedGame;
+    requireName().then(function () { openBandar(game); })
+      .catch(function (e) { if (!e || !e.silent) toast("Gagal memuat saldo, cek koneksi."); });
+  });
+  function openBandar(game) {
+    bandar.game = game; bandar.phase = "betting"; bandar.activeBet = 0;
+    bandar.centerCards = []; bandar.mineCards = []; bandar.dice = [];
+    bandar.domCenter = []; bandar.domMine = []; bandar.wheelNum = null;
+    bandar.result = ""; bandar.scoreText = ""; bandar.centerLabel = "";
+    bandar.opt = BANDAR_OPTS[game] ? BANDAR_OPTS[game][0].id : null;
+    bandar.num = game === "roulette" ? 17 : game === "sicbo" ? 11 : 17;
+    bandar.status = GAMES[game].desc;
+    var seats = $("bandarSeats"); seats.innerHTML = "";
+    [[15, 56], [34, 28], [66, 28], [85, 56]].forEach(function (pos, i) {
+      var seat = document.createElement("div");
+      seat.className = "seat folded"; seat.style.left = pos[0] + "%"; seat.style.top = pos[1] + "%";
+      seat.innerHTML = '<div class="avatar" style="background:#3a3a3a">' + (i + 2) + '</div><div class="seat-name">Kursi ' + (i + 2) + '</div><div class="seat-info">kosong</div>';
+      seats.appendChild(seat);
+    });
+    show("viewBandar"); renderBandar();
+  }
+  $("bandarBackBtn").addEventListener("click", function () {
+    if (busy) { toast("Tunggu ronde ini selesai dulu ya."); return; }
+    if (bandar.phase === "decision") { toast("Pilih Play atau Fold dulu ya."); return; }
+    show("viewLobby"); selectGame(selectedGame); loadMe();
+  });
+  function renderBandar() {
+    var g = GAMES[bandar.game];
+    $("bandarPrint").textContent = g.print;
+    $("bandarStatus").textContent = bandar.status;
+    $("bandarBetVal").textContent = fmt(bandar.phase === "decision" ? bandar.ante : bandar.bet);
+    $("bandarMyName").textContent = me ? me.name : "Kamu";
+    var av = $("bandarAvatar");
+    av.textContent = String(me ? me.name : "K").trim().charAt(0).toUpperCase() || "K";
+    av.style.background = avatarColor(me ? me.name : "Kamu");
+    var center = $("bandarCenter"), mine = $("bandarMine");
+    center.innerHTML = ""; mine.innerHTML = "";
+    if (bandar.game === "roulette") {
+      var w = document.createElement("div"); w.className = "wheel"; w.id = "wheelEl";
+      w.style.transform = "rotate(" + bandar.wheelDeg + "deg)";
+      w.innerHTML = '<div class="wheel-center">' + (bandar.wheelNum == null ? "?" : bandar.wheelNum) + "</div>";
+      center.appendChild(w);
+      var chip = document.createElement("span"); chip.className = "scene-chip " + chipClass(bandar.bet);
+      chip.style.width = "52px"; chip.style.height = "52px"; chip.style.borderWidth = "5px"; chip.style.fontSize = "15px";
+      chip.textContent = bandar.bet; mine.appendChild(chip);
+    } else if (bandar.game === "sicbo") {
+      (bandar.dice.length ? bandar.dice : [1, 1, 1]).forEach(function (n) { center.appendChild(dieEl(n)); });
+      var chip2 = document.createElement("span"); chip2.className = "scene-chip " + chipClass(bandar.bet);
+      chip2.style.width = "52px"; chip2.style.height = "52px"; chip2.style.borderWidth = "5px"; chip2.style.fontSize = "15px";
+      chip2.textContent = bandar.bet; mine.appendChild(chip2);
+    } else if (bandar.game === "qiuqiu") {
+      bandar.domCenter.forEach(function (d) { center.appendChild(dominoEl(d[0], d[1])); });
+      bandar.domMine.forEach(function (d) { mine.appendChild(dominoEl(d[0], d[1])); });
+    } else {
+      renderCards(center, bandar.centerCards, bandar.phase === "decision");
+      renderCards(mine, bandar.mineCards, false);
+    }
+    $("bandarCenterLabel").textContent = bandar.centerLabel || (g.name + " · taruhan " + fmt(bandar.bet));
+    var sc = $("bandarScore");
+    sc.hidden = !bandar.scoreText; sc.textContent = bandar.scoreText; sc.className = "score";
+    var res = $("bandarResult");
+    res.hidden = !bandar.result; res.textContent = bandar.result;
+    renderBandarControls();
+    renderClaim();
+  }
+  function renderBandarControls() {
+    var c = $("bandarControls"); c.innerHTML = "";
+    var balance = me ? Number(me.balance) || 0 : 0;
+    if (bandar.phase === "decision") {
+      var row = document.createElement("div"); row.className = "action-row";
+      row.appendChild(actionBtn("Play · tambah " + fmt(bandar.ante), "btn-green", tcpPlay, busy || balance < bandar.ante));
+      row.appendChild(actionBtn("Fold", "btn-red", tcpFold, busy));
+      c.appendChild(row);
+      return;
+    }
+    c.appendChild(betChips(bandar.bet, function (v) { bandar.bet = v === "all" ? Math.max(balance, 0) : v; renderBandar(); }, balance));
+    var opts = BANDAR_OPTS[bandar.game];
+    if (opts) {
+      var orow = document.createElement("div"); orow.className = "opt-row";
+      opts.forEach(function (o) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "opt-btn " + (o.cls || "") + (bandar.opt === o.id ? " sel" : "");
+        b.innerHTML = ""; b.appendChild(document.createTextNode(o.label));
+        var sm = document.createElement("small"); sm.textContent = "bayar " + o.pay; b.appendChild(sm);
+        b.addEventListener("click", function () {
+          bandar.opt = o.id;
+          if (bandar.game === "sicbo") bandar.num = o.id === "face" ? 6 : 11;
+          renderBandar();
+        });
+        orow.appendChild(b);
+      });
+      var needNum = (bandar.game === "roulette" && bandar.opt === "number") ||
+        (bandar.game === "sicbo" && (bandar.opt === "total" || bandar.opt === "face"));
+      if (needNum) {
+        var inp = document.createElement("input");
+        inp.type = "number"; inp.className = "num-input"; inp.id = "bandarNum";
+        inp.min = bandar.game === "roulette" ? 0 : bandar.opt === "face" ? 1 : 4;
+        inp.max = bandar.game === "roulette" ? 36 : bandar.opt === "face" ? 6 : 17;
+        inp.value = bandar.num;
+        inp.setAttribute("aria-label", bandar.game === "roulette" ? "Angka pilihan 0 sampai 36" : "Angka pilihan");
+        inp.addEventListener("input", function () { bandar.num = parseInt(inp.value, 10); });
+        orow.appendChild(inp);
+      }
+      c.appendChild(orow);
+    }
+    var labels = { baccarat: "Bagikan Kartu", roulette: "Putar Roda", sicbo: "Kocok Dadu", dragon: "Buka Kartu", tcp: "Pasang Ante & Bagi", qiuqiu: "Bagikan Domino" };
+    var arow = document.createElement("div"); arow.className = "action-row";
+    arow.appendChild(actionBtn(balance <= 0 ? "Saldo habis — klaim +100 di atas" : labels[bandar.game] + " · " + fmt(bandar.bet) + " chip",
+      "btn-gold", bandarPlay, busy || balance <= 0 || bandar.bet > balance || bandar.bet <= 0));
+    c.appendChild(arow);
+  }
+  function bandarSettle(payout, resultText) {
+    bandar.result = resultText;
+    bandar.phase = "done";
+    var finish = function () { bandar.activeBet = 0; busy = false; renderBandar(); renderTop(); };
+    if (payout > 0) credit(payout).then(finish).catch(function () { toast("Gagal mengkredit kemenangan, cek koneksi."); finish(); });
+    else finish();
+  }
+  function bandarPlay() {
+    if (busy) return;
+    var bet = bandar.bet;
+    if (bandar.game === "roulette" && bandar.opt === "number" && !(bandar.num >= 0 && bandar.num <= 36)) { toast("Angka roulette harus 0–36."); return; }
+    if (bandar.game === "sicbo" && bandar.opt === "total" && !(bandar.num >= 4 && bandar.num <= 17)) { toast("Total sic bo harus 4–17."); return; }
+    if (bandar.game === "sicbo" && bandar.opt === "face" && !(bandar.num >= 1 && bandar.num <= 6)) { toast("Angka dadu harus 1–6."); return; }
+    busy = true; bandar.result = "";
+    deduct(bet).then(function () {
+      bandar.activeBet = bet;
+      if (bandar.game === "baccarat") playBaccarat(bet);
+      else if (bandar.game === "roulette") playRoulette(bet);
+      else if (bandar.game === "sicbo") playSicBo(bet);
+      else if (bandar.game === "dragon") playDragon(bet);
+      else if (bandar.game === "tcp") playTcpDeal(bet);
+      else if (bandar.game === "qiuqiu") playQiuQiu(bet);
+    }).catch(function (e) { busy = false; bandar.activeBet = 0; toast(e && e.msg ? e.msg : "Taruhan gagal."); renderBandar(); });
+  }
+  function bacPoint(c) { var r = rankVal(c); return r === 14 ? 1 : r >= 10 ? 0 : r; }
+  function bacTotal(cards) { return cards.reduce(function (s, c) { return s + bacPoint(c); }, 0) % 10; }
+  function playBaccarat(bet) {
+    var deck = newDeck();
+    var player = [deck.pop(), deck.pop()], banker = [deck.pop(), deck.pop()];
+    var pT = bacTotal(player), bT = bacTotal(banker), pThird = null;
+    if (pT < 8 && bT < 8) {
+      if (pT <= 5) { pThird = deck.pop(); player.push(pThird); pT = bacTotal(player); }
+      var drawBanker;
+      if (!pThird) drawBanker = bT <= 5;
+      else {
+        var v = bacPoint(pThird);
+        drawBanker = bT <= 2 || (bT === 3 && v !== 8) || (bT === 4 && v >= 2 && v <= 7) ||
+          (bT === 5 && v >= 4 && v <= 7) || (bT === 6 && (v === 6 || v === 7));
+      }
+      if (drawBanker) { banker.push(deck.pop()); bT = bacTotal(banker); }
+    }
+    bandar.centerCards = banker; bandar.mineCards = player;
+    bandar.centerLabel = "Banker " + bT + " · Player " + pT;
+    bandar.scoreText = "Player " + pT + " — Banker " + bT;
+    var winner = pT > bT ? "player" : bT > pT ? "banker" : "tie";
+    var payout = 0, text;
+    if (winner === "tie" && bandar.opt === "tie") { payout = bet * 9; text = "Tie " + pT + "–" + bT + "! Taruhan Tie dibayar 8:1, terima " + fmt(payout) + " chip."; }
+    else if (winner === "tie") { payout = bet; text = "Tie " + pT + "–" + bT + " — taruhan kembali."; }
+    else if (bandar.opt === winner && winner === "player") { payout = bet * 2; text = "Player menang " + pT + " lawan " + bT + " — terima " + fmt(payout) + " chip."; }
+    else if (bandar.opt === winner && winner === "banker") { payout = bet + Math.floor(bet * 0.95); text = "Banker menang " + bT + " lawan " + pT + " — terima " + fmt(payout) + " chip (0,95:1)."; }
+    else text = (winner === "player" ? "Player" : "Banker") + " menang " + Math.max(pT, bT) + " lawan " + Math.min(pT, bT) + " — taruhan " + fmt(bet) + " hangus.";
+    bandar.status = "Kartu Player di depanmu, Banker di tengah meja.";
+    renderBandar();
+    bandarSettle(payout, text);
+  }
+  var RED_NUMS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
+  function playRoulette(bet) {
+    var num = Math.floor(Math.random() * 37);
+    bandar.wheelNum = num;
+    bandar.wheelDeg += 720 + Math.floor(Math.random() * 360);
+    bandar.status = "Roda berputar…";
+    bandar.centerLabel = "Roda berputar…";
+    renderBandar();
+    setTimeout(function () {
+      var isRed = RED_NUMS.indexOf(num) >= 0;
+      var win = false, mult = 1;
+      if (bandar.opt === "red") win = isRed;
+      else if (bandar.opt === "black") win = num !== 0 && !isRed;
+      else if (bandar.opt === "odd") win = num % 2 === 1;
+      else if (bandar.opt === "even") win = num !== 0 && num % 2 === 0;
+      else if (bandar.opt === "big") win = num >= 19;
+      else if (bandar.opt === "small") win = num >= 1 && num <= 18;
+      else if (bandar.opt === "number") { win = num === bandar.num; mult = 35; }
+      var color = num === 0 ? "hijau" : isRed ? "merah" : "hitam";
+      bandar.centerLabel = "Hasil: " + num + " " + color;
+      bandar.scoreText = "Angka " + num + " (" + color + ")";
+      bandar.status = "Bola berhenti di angka " + num + " " + color + ".";
+      renderBandar();
+      bandarSettle(win ? bet * (mult + 1) : 0,
+        win ? "Menang! Angka " + num + " " + color + " — terima " + fmt(bet * (mult + 1)) + " chip."
+            : "Angka " + num + " " + color + " — taruhan " + fmt(bet) + " hangus.");
+    }, 1050);
+  }
+  var SICBO_TOTAL_PAY = { 4: 50, 17: 50, 5: 18, 16: 18, 6: 14, 15: 14, 7: 12, 14: 12, 8: 8, 13: 8, 9: 6, 12: 6, 10: 6, 11: 6 };
+  function playSicBo(bet) {
+    var dice = [0, 0, 0].map(function () { return 1 + Math.floor(Math.random() * 6); });
+    var total = dice[0] + dice[1] + dice[2];
+    var triple = dice[0] === dice[1] && dice[1] === dice[2];
+    bandar.dice = dice;
+    bandar.centerLabel = "Dadu " + dice.join(" + ") + " = " + total + (triple ? " (triple!)" : "");
+    bandar.scoreText = "Total " + total + (triple ? " · triple" : total >= 11 ? " · Besar" : " · Kecil");
+    bandar.status = "Tiga dadu sudah dikocok.";
+    var payout = 0, text;
+    if (bandar.opt === "big" || bandar.opt === "small") {
+      var winBS = !triple && (bandar.opt === "big" ? total >= 11 : total <= 10);
+      payout = winBS ? bet * 2 : 0;
+      text = winBS ? "Total " + total + " — menang, terima " + fmt(payout) + " chip."
+        : "Total " + total + (triple ? " triple" : "") + " — taruhan " + fmt(bet) + " hangus.";
+    } else if (bandar.opt === "total") {
+      var mult = SICBO_TOTAL_PAY[bandar.num] || 6;
+      payout = total === bandar.num ? bet * (mult + 1) : 0;
+      text = payout ? "Total tepat " + total + "! Dibayar " + mult + ":1, terima " + fmt(payout) + " chip."
+        : "Total " + total + ", bukan " + bandar.num + " — taruhan hangus.";
+    } else {
+      var count = dice.filter(function (d) { return d === bandar.num; }).length;
+      payout = count ? bet * (count + 1) : 0;
+      text = count ? "Angka " + bandar.num + " muncul " + count + "× — terima " + fmt(payout) + " chip."
+        : "Angka " + bandar.num + " tidak muncul — taruhan hangus.";
+    }
+    renderBandar();
+    bandarSettle(payout, text);
+  }
+  function dragonRank(c) { var r = rankVal(c); return r === 14 ? 1 : r; }
+  function playDragon(bet) {
+    var deck = newDeck();
+    var dragon = deck.pop(), tiger = deck.pop();
+    var dR = dragonRank(dragon), tR = dragonRank(tiger);
+    bandar.mineCards = [dragon]; bandar.centerCards = [tiger];
+    bandar.centerLabel = "Tiger " + tiger.slice(0, -1) + " · Dragon " + dragon.slice(0, -1);
+    bandar.scoreText = "Dragon " + dragon.slice(0, -1) + " — Tiger " + tiger.slice(0, -1);
+    bandar.status = "Kartu Dragon di depanmu, Tiger di tengah meja.";
+    var payout = 0, text;
+    if (dR === tR) {
+      if (bandar.opt === "tie") { payout = bet * 9; text = "Tie! Dibayar 8:1, terima " + fmt(payout) + " chip."; }
+      else { payout = Math.floor(bet / 2); text = "Seri — setengah taruhan kembali (" + fmt(payout) + " chip)."; }
+    } else {
+      var winner = dR > tR ? "dragon" : "tiger";
+      if (bandar.opt === winner) { payout = bet * 2; text = (winner === "dragon" ? "🐲 Dragon" : "🐯 Tiger") + " menang — terima " + fmt(payout) + " chip."; }
+      else text = (winner === "dragon" ? "🐲 Dragon" : "🐯 Tiger") + " menang — taruhan " + fmt(bet) + " hangus.";
+    }
+    renderBandar();
+    bandarSettle(payout, text);
+  }
+  function eval3(cards) {
+    var ranks = cards.map(rankVal).sort(function (a, b) { return b - a; });
+    var flush = cards.every(function (c) { return c.slice(-1) === cards[0].slice(-1); });
+    var uniq = ranks.filter(function (v, i) { return ranks.indexOf(v) === i; });
+    var straightHigh = 0;
+    if (uniq.length === 3) {
+      if (uniq[0] - uniq[2] === 2) straightHigh = uniq[0];
+      else if (uniq.join(",") === "14,3,2") straightHigh = 3;
+    }
+    var counts = {};
+    ranks.forEach(function (r) { counts[r] = (counts[r] || 0) + 1; });
+    var groups = Object.keys(counts).map(function (r) { return { rank: +r, n: counts[r] }; })
+      .sort(function (a, b) { return b.n - a.n || b.rank - a.rank; });
+    var names = ["High Card", "Pair", "Flush", "Straight", "Three of a Kind", "Straight Flush"];
+    var cat, tie = groups.map(function (g) { return g.rank; });
+    if (straightHigh && flush) { cat = 5; tie = [straightHigh]; }
+    else if (groups[0].n === 3) cat = 4;
+    else if (straightHigh) { cat = 3; tie = [straightHigh]; }
+    else if (flush) { cat = 2; tie = ranks; }
+    else if (groups[0].n === 2) cat = 1;
+    else { cat = 0; tie = ranks; }
+    return { cat: cat, tie: tie, name: names[cat], high: ranks[0] };
+  }
+  function playTcpDeal(bet) {
+    var deck = newDeck();
+    bandar.tcpMine = [deck.pop(), deck.pop(), deck.pop()];
+    bandar.tcpDealer = [deck.pop(), deck.pop(), deck.pop()];
+    bandar.mineCards = bandar.tcpMine; bandar.centerCards = bandar.tcpDealer;
+    bandar.ante = bet; bandar.phase = "decision";
+    bandar.centerLabel = "Kartu dealer tertutup";
+    bandar.scoreText = "Tanganmu: " + eval3(bandar.tcpMine).name;
+    bandar.status = "Ante " + fmt(bet) + " terpasang. Play (tambah taruhan sama) atau Fold?";
+    busy = false;
+    renderBandar(); renderTop();
+  }
+  function tcpBonus(ante) {
+    var e = eval3(bandar.tcpMine);
+    return e.cat === 5 ? ante * 5 : e.cat === 4 ? ante * 4 : e.cat === 3 ? ante : 0;
+  }
+  function tcpFold() {
+    if (busy || bandar.phase !== "decision") return;
+    busy = true;
+    var bonus = tcpBonus(bandar.ante);
+    bandar.centerLabel = "Dealer: " + eval3(bandar.tcpDealer).name;
+    bandar.status = "Kamu fold.";
+    renderBandar();
+    bandarSettle(bonus, bonus ? "Fold — ante hangus, tapi bonus ante " + fmt(bonus) + " chip dibayar."
+      : "Fold — ante " + fmt(bandar.ante) + " chip hangus.");
+  }
+  function tcpPlay() {
+    if (busy || bandar.phase !== "decision") return;
+    busy = true;
+    var ante = bandar.ante;
+    deduct(ante).then(function () {
+      bandar.activeBet = ante * 2;
+      var mine = eval3(bandar.tcpMine), dealer = eval3(bandar.tcpDealer);
+      var bonus = tcpBonus(ante);
+      bandar.phase = "done";
+      bandar.centerLabel = "Dealer: " + dealer.name;
+      bandar.scoreText = "Kamu " + mine.name + " — Dealer " + dealer.name;
+      var qualify = dealer.cat > 0 || dealer.high >= 12;
+      var payout, text;
+      if (!qualify) {
+        payout = ante * 3 + bonus;
+        text = "Dealer tidak kualifikasi (di bawah Q-high) — Ante dibayar 1:1, Play kembali. Terima " + fmt(payout) + " chip.";
+      } else {
+        var cmp = cmpEval(mine, dealer);
+        if (cmp > 0) { payout = ante * 4 + bonus; text = mine.name + " mengalahkan " + dealer.name + " — Ante & Play dibayar 1:1. Terima " + fmt(payout) + " chip."; }
+        else if (cmp === 0) { payout = ante * 2 + bonus; text = "Seri " + mine.name + " — taruhan kembali" + (bonus ? " + bonus ante" : "") + ". Terima " + fmt(payout) + " chip."; }
+        else { payout = bonus; text = dealer.name + " mengalahkan " + mine.name + " — taruhan hangus" + (bonus ? ", bonus ante " + fmt(bonus) + " dibayar" : "") + "."; }
+      }
+      bandar.status = "Kartu dealer dibuka.";
+      renderBandar();
+      bandarSettle(payout, text);
+    }).catch(function (e) { busy = false; toast(e && e.msg ? e.msg : "Saldo tidak cukup untuk Play."); renderBandar(); });
+  }
+  function qiuValue(hand) {
+    var pairings = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+    var best = null;
+    pairings.forEach(function (pr) {
+      var vals = pr.map(function (pair) {
+        return (hand[pair[0]][0] + hand[pair[0]][1] + hand[pair[1]][0] + hand[pair[1]][1]) % 10;
+      }).sort(function (a, b) { return b - a; });
+      if (!best || vals[0] > best[0] || (vals[0] === best[0] && vals[1] > best[1])) best = vals;
+    });
+    return best;
+  }
+  function playQiuQiu(bet) {
+    var deck = [];
+    for (var a = 0; a <= 6; a++) for (var b = a; b <= 6; b++) deck.push([a, b]);
+    for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+    bandar.domMine = deck.slice(0, 4);
+    bandar.domCenter = deck.slice(4, 8);
+    var my = qiuValue(bandar.domMine), dl = qiuValue(bandar.domCenter);
+    var myLabel = my[0] === 9 && my[1] === 9 ? "QiuQiu 9–9" : my[0] + "–" + my[1];
+    var dlLabel = dl[0] === 9 && dl[1] === 9 ? "QiuQiu 9–9" : dl[0] + "–" + dl[1];
+    bandar.centerLabel = "Bandar " + dlLabel + " · Kamu " + myLabel;
+    bandar.scoreText = "Nilaimu " + myLabel + " — Bandar " + dlLabel;
+    bandar.status = "Domino kamu di depanmu, bandar di tengah meja.";
+    var payout = 0, text;
+    if (my[0] > dl[0] || (my[0] === dl[0] && my[1] > dl[1])) { payout = bet * 2; text = "Menang " + myLabel + " lawan " + dlLabel + " — terima " + fmt(payout) + " chip."; }
+    else if (my[0] === dl[0] && my[1] === dl[1]) { payout = bet; text = "Seri " + myLabel + " — taruhan kembali."; }
+    else text = "Bandar menang " + dlLabel + " lawan " + myLabel + " — taruhan " + fmt(bet) + " hangus.";
+    renderBandar();
+    bandarSettle(payout, text);
+  }
+
+  /* ================= WhatsApp ================= */
+  function inviteText() {
+    var game = roomCode || pokerSolo ? GAMES[roomGame] : GAMES[selectedGame];
+    if (roomCode) return "Ayo main " + game.name + " bareng! Kode meja: " + roomCode + "\nBuka " + PUBLIC_LINK + " lalu gabung pakai kode itu.";
+    return "Ayo main di Kasino (Blackjack, Poker & lainnya), satu saldo chip: " + PUBLIC_LINK;
+  }
+  function openWA(text, number) {
+    var url = number
+      ? "https://wa.me/" + number.replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent(text)
+      : "https://wa.me/?text=" + encodeURIComponent(text);
+    window.open(url, "_blank");
+  }
+  var WA_DEFAULT = "6281511682352";
+  function waNumber() { return $("waNumber").value.replace(/[^0-9]/g, ""); }
+  function renderWaHint() {
+    $("waHint").textContent = waNumber()
+      ? "Tombol kirim kode & undangan meja membuka chat WhatsApp ke nomor ini dengan pesan terisi otomatis. Nomornya bisa kamu ganti."
+      : "Nomor WA tujuan kosong — tombol akan membuka pilihan kontak WhatsApp untuk membagikan kode/undangan.";
+  }
+  var savedWa = lsGet("bj_wa_number");
+  $("waNumber").value = savedWa === null ? WA_DEFAULT : savedWa;
+  renderWaHint();
+  $("waNumber").addEventListener("input", function () { lsSet("bj_wa_number", waNumber()); renderWaHint(); });
+  $("waBtn").addEventListener("click", function () {
+    if (!me) { toast("Simpan nama dulu supaya kode sambungmu dibuat."); }
+    $("waSheet").classList.add("show"); renderTop();
+  });
+  $("waClose").addEventListener("click", function () { $("waSheet").classList.remove("show"); });
+  $("waSheet").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("show"); });
+  $("waCopy").addEventListener("click", function () {
+    var code = me && me.waCode ? me.waCode : "";
+    if (!code) { toast("Simpan nama dulu ya."); return; }
+    var text = "blackjack sambung " + code;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast("Tersalin: " + text); }, function () { toast(text); });
+    } else toast(text);
+  });
+  $("waShare").addEventListener("click", function () {
+    if (!me || !me.waCode) { toast("Simpan nama dulu ya."); return; }
+    openWA("blackjack sambung " + me.waCode, waNumber());
+  });
+  $("waInvite").addEventListener("click", function () { openWA(inviteText(), waNumber()); });
+  $("inviteBtn").addEventListener("click", function () { openWA(inviteText(), waNumber()); });
+
+  /* ================= mulai ================= */
+  var savedName = lsGet("bj_name");
+  if (savedName) $("nameInput").value = savedName;
+  selectGame("blackjack");
+  loadMe().then(function () {
+    if (!me && savedName) return ensureMe(savedName).catch(function () { netFail(true); });
+  }).then(loadRooms);
+})();
+</script>
+</body>
+</html>
